@@ -36,6 +36,7 @@ async function start() {
   C = st.C;
   try { boot = JSON.parse(N.ready() || '{}'); } catch (e) { boot = {}; }
   if (boot.demo) st.loadDemo();
+  if (boot.lite) { S.settings.lite = true; st.persist(); }
   st.takeActions();
   document.body.classList.toggle('lite', !!S.settings.lite);
   if (boot.screen) tab = boot.screen;

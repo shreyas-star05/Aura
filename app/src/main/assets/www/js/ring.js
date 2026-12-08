@@ -27,6 +27,7 @@ window.Ring = {
 };
 
 function init() {
+  try { if (JSON.parse(localStorage.getItem('aura.v1') || '{}').settings?.lite) document.body.classList.add('lite'); } catch (e) { /* default look */ }
   s = parse(R.ready());
   mode = s.affirm === false ? 'button' : (s.stop || 'speak');
   if (mode === 'speak' && R.speechAvailable && R.speechAvailable() === false) mode = 'type';

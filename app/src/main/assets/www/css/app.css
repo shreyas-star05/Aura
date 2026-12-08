@@ -46,16 +46,20 @@ svg { display: block; }
 .sky .orb { position: absolute; border-radius: 50%; will-change: transform; }
 .sky .o1 { width: 92vmax; height: 92vmax; left: -38vmax; top: -40vmax;
   background: radial-gradient(circle, rgba(123, 92, 255, 0.55) 0%, rgba(123, 92, 255, 0) 62%);
-  animation: drift1 38s ease-in-out infinite alternate; }
+  }
+.sky.live .o1 { animation: drift1 38s ease-in-out infinite alternate; }
 .sky .o2 { width: 80vmax; height: 80vmax; right: -36vmax; top: 18vh;
   background: radial-gradient(circle, rgba(255, 110, 176, 0.42) 0%, rgba(255, 110, 176, 0) 60%);
-  animation: drift2 44s ease-in-out infinite alternate; }
+  }
+.sky.live .o2 { animation: drift2 44s ease-in-out infinite alternate; }
 .sky .o3 { width: 70vmax; height: 70vmax; left: -20vmax; bottom: -34vmax;
   background: radial-gradient(circle, rgba(70, 200, 255, 0.36) 0%, rgba(70, 200, 255, 0) 60%);
-  animation: drift3 50s ease-in-out infinite alternate; }
+  }
+.sky.live .o3 { animation: drift3 50s ease-in-out infinite alternate; }
 .sky .o4 { width: 46vmax; height: 46vmax; right: -10vmax; bottom: -6vmax;
   background: radial-gradient(circle, rgba(255, 196, 140, 0.3) 0%, rgba(255, 196, 140, 0) 62%);
-  animation: drift2 36s ease-in-out infinite alternate-reverse; }
+  }
+.sky.live .o4 { animation: drift2 36s ease-in-out infinite alternate-reverse; }
 .sky .stars { position: absolute; inset: 0; opacity: 0.5;
   background-image: radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 51%),
     radial-gradient(1px 1px at 72% 12%, #fff 50%, transparent 51%),
@@ -79,7 +83,7 @@ svg { display: block; }
   border-radius: var(--r);
 }
 body.lite .glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(28, 23, 66, 0.86); }
-body.lite .sky .orb { animation: none; }
+body.lite .sky .orb { animation: none !important; }
 
 /* ---------- app frame ---------- */
 #app { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; max-width: 560px; margin: 0 auto; }

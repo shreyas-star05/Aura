@@ -137,6 +137,7 @@ class MainActivity : ComponentActivity() {
         if (i == null || !BuildConfig.DEBUG) return
         // Test build only: sample data, screens and a real alarm for the automatic emulator check.
         if (i.getBooleanExtra("demo", false)) launch.put("demo", true)
+        if (i.getBooleanExtra("lite", false)) launch.put("lite", true)
         i.getStringExtra("screen")?.let { launch.put("screen", it) }
         i.getStringExtra("sheet")?.let { launch.put("sheet", it) }
         val s = i.getIntExtra("test_alarm", 0)
