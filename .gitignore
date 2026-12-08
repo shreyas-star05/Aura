@@ -1,0 +1,13 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+.externalNativeBuild
+.cxx
+# Downloaded at build time by ci/fetch-voice.sh (checked against fixed hashes)
+app/libs/*.aar
+app/src/main/assets/kokoro/
+ci-out/

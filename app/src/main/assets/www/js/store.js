@@ -1,0 +1,213 @@
+// App data (kept in this phone's WebView storage) and the "ring plan" handed to Android,
+// which is all the alarm needs to ring with the right lines, voice and music.
+import { N } from './native.js';
+import { dayKey } from './ui.js';
+
+const KEY = 'aura.v1';
+const DEF_SETTINGS = { voice: 'heart', music: 'dawn', musicVol: 0.5, autoStopMin: 15, holdStop: true, lite: false };
+
+export let C = null; // content.json: built-in lines, prompts, voices, music
+export const S = { lines: [], recs: [], alarms: [], settings: { ...DEF_SETTINGS }, done: {}, audio: {}, welcomed: false };
+
+export async function load() {
+  C = await (await fetch('data/content.json')).json();
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { saved = null; }
+  const chosen = new Set(saved ? saved.lines.filter((l) => l.on).map((l) => l.id) : C.defaultSelected);
+  const builtins = C.lines.map((l) => ({ id: l.id, text: l.text, cat: l.cat, builtin: true, on: chosen.has(l.id) }));
+  const mine = saved ? saved.lines.filter((l) => !l.builtin) : [];
+  S.lines = [...mine, ...builtins];
+  S.recs = saved?.recs || [];
+  S.alarms = saved?.alarms || [];
+  S.settings = { ...DEF_SETTINGS, ...(saved?.settings || {}) };
+  S.done = saved?.done || {};
+  S.audio = saved?.audio || {};
+  S.welcomed = !!saved?.welcomed;
+}
+
+export function persist() {
+  const lines = S.lines.map((l) => (l.builtin ? { id: l.id, builtin: true, on: l.on } : l));
+  localStorage.setItem(KEY, JSON.stringify({ v: 1, lines, recs: S.recs, alarms: S.alarms, settings: S.settings, done: S.done, audio: S.audio, welcomed: S.welcomed }));
+}
+
+/** Save and hand the latest plan to Android (which re-arms the alarms). */
+export function save() {
+  persist();
+  syncSoon();
+}
+
+let syncTimer = null;
+export let lastSync = null;
+export function syncSoon() {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, 120);
+}
+export function syncNow() {
+  clearTimeout(syncTimer);
+  try { lastSync = JSON.parse(N.sync(JSON.stringify(plan())) || '{}'); } catch (e) { lastSync = null; }
+  return lastSync;
+}
+
+export const lineById = (id) => S.lines.find((l) => l.id === id);
+export const recById = (id) => S.recs.find((r) => r.id === id);
+export const textOf = (id) => lineById(id)?.text || recById(id)?.text || '';
+export const chosenLines = () => S.lines.filter((l) => l.on);
+
+export function epochDay(d) {
+  return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+}
+
+export function poolFor(a) {
+  if (a.source === 'mine') {
+    const ids = a.recIds && a.recIds.length ? a.recIds : S.recs.map((r) => r.id);
+    return ids.filter((id) => recById(id));
+  }
+  return chosenLines().map((l) => l.id);
+}
+
+/** Which lines an alarm reads on a given day. Same rule as Store.linesFor on the Android side. */
+export function setFor(a, date) {
+  const ids = poolFor(a);
+  const count = Math.min(10, Math.max(1, a.count || 5));
+  if (ids.length <= count) return ids;
+  if (a.order === 'same') return ids.slice(0, count);
+  const k = epochDay(date);
+  const start = (((k * count) % ids.length) + ids.length) % ids.length;
+  return Array.from({ length: count }, (_, i) => ids[(start + i) % ids.length]);
+}
+
+export function nextAt(a, from = new Date()) {
+  const d = new Date(from);
+  d.setHours(a.h, a.m, 0, 0);
+  if (d <= from) d.setDate(d.getDate() + 1);
+  if (!a.days || !a.days.length) return d;
+  for (let i = 0; i < 8; i++) {
+    if (a.days.includes(d.getDay())) return d;
+    d.setDate(d.getDate() + 1);
+    d.setHours(a.h, a.m, 0, 0);
+  }
+  return null;
+}
+
+export function nextAlarm() {
+  let best = null;
+  for (const a of S.alarms) {
+    if (!a.on) continue;
+    const at = nextAt(a);
+    if (at && (!best || at < best.at)) best = { a, at };
+  }
+  return best;
+}
+
+export const mornings = () => Object.values(S.done).filter((v) => v === 'done').length;
+
+export function newAlarm() {
+  return {
+    id: 'a' + Date.now().toString(36), h: 6, m: 30, days: [1, 2, 3, 4, 5], on: true, label: '',
+    affirm: true, source: 'ai', voice: S.settings.voice, music: S.settings.music, count: 5, order: 'rotate',
+    stop: 'speak', snooze: 0, vibrate: true, gentle: true, recIds: [],
+  };
+}
+
+export function plan() {
+  const texts = {};
+  for (const l of S.lines) texts[l.id] = l.text;
+  for (const r of S.recs) texts[r.id] = r.text || 'My recording';
+  return {
+    v: 1,
+    alarms: S.alarms.map((a) => ({ ...a, pool: poolFor(a) })),
+    texts,
+    settings: { autoStopMin: S.settings.autoStopMin, holdStop: S.settings.holdStop, musicVol: S.settings.musicVol },
+    mornings: mornings(),
+  };
+}
+
+// ---- your own lines in the AI voices (made on the phone, once) ----
+const asked = new Set();
+export function voicesInUse() {
+  const v = new Set([S.settings.voice]);
+  for (const a of S.alarms) if (a.affirm && a.source !== 'mine') v.add(a.voice || S.settings.voice);
+  return [...v];
+}
+export function ensureAudio() {
+  for (const l of S.lines) {
+    if (l.builtin) continue;
+    for (const v of voicesInUse()) {
+      const key = `${l.id}|${v}`;
+      if (S.audio[l.id]?.[v] || asked.has(key)) continue;
+      asked.add(key);
+      N.render(l.id, l.text, v);
+    }
+  }
+}
+export function onRendered(d) {
+  asked.delete(`${d.id}|${d.voice}`);
+  if (!lineById(d.id)) return;
+  S.audio[d.id] = S.audio[d.id] || {};
+  S.audio[d.id][d.voice] = !!d.ok;
+  persist();
+}
+export function audioReady(l, voice = S.settings.voice) {
+  return l.builtin || !!S.audio[l.id]?.[voice];
+}
+
+export function addLine(text) {
+  const l = { id: 'u' + Date.now().toString(36) + Math.floor(Math.random() * 99), text: text.trim(), cat: 'mine', builtin: false, on: true, created: Date.now() };
+  S.lines.unshift(l);
+  save();
+  ensureAudio();
+  return l;
+}
+
+export function editLine(l, text) {
+  l.text = text.trim();
+  delete S.audio[l.id];
+  N.dropAudio(l.id);
+  save();
+  ensureAudio();
+}
+
+export function removeLine(l) {
+  S.lines = S.lines.filter((x) => x !== l);
+  delete S.audio[l.id];
+  N.dropAudio(l.id);
+  save();
+}
+
+/** Things that happened while the app was closed: alarms done, one-time alarms used up, snoozes. */
+export function takeActions() {
+  let list = [];
+  try { list = JSON.parse(N.takeActions() || '[]'); } catch (e) { list = []; }
+  const notes = [];
+  for (const x of list) {
+    if (x.type === 'done' && x.date) S.done[x.date] = 'done';
+    if (x.type === 'once') { const a = S.alarms.find((y) => y.id === x.id); if (a) a.on = false; }
+    if (x.type === 'snooze') notes.push('Snoozed');
+  }
+  if (list.length) persist();
+  return { count: list.length, notes };
+}
+
+export function loadDemo() {
+  const now = new Date();
+  S.alarms = [
+    { ...newAlarm(), id: 'a_demo1', h: 6, m: 30, days: [1, 2, 3, 4, 5], label: 'Weekday wake-up' },
+    { ...newAlarm(), id: 'a_demo2', h: 8, m: 0, days: [0, 6], label: 'Slow weekend', source: 'mine', music: 'keys', stop: 'button', voice: 'nicole' },
+  ];
+  S.lines = S.lines.filter((l) => l.builtin);
+  S.lines.unshift({ id: 'u_demo1', text: 'I show up for my family with patience and love.', cat: 'mine', builtin: false, on: true, created: Date.now() });
+  S.lines.unshift({ id: 'u_demo2', text: 'Every plan I make today moves me closer to my goals.', cat: 'mine', builtin: false, on: true, created: Date.now() });
+  S.recs = [
+    { id: 'r_demo1', text: 'I am calm, I am ready, I am enough.', ms: 4200, created: Date.now() },
+    { id: 'r_demo2', text: 'Today I choose to grow.', ms: 2600, created: Date.now() },
+  ];
+  S.done = {};
+  for (let i = 1; i <= 13; i++) {
+    if (i === 4) continue;
+    const d = new Date(now);
+    d.setDate(d.getDate() - i);
+    S.done[dayKey(d)] = 'done';
+  }
+  S.welcomed = true;
+  save();
+}

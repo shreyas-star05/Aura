@@ -1,0 +1,111 @@
+// Small helpers shared by the app and the ringing screen.
+export const $ = (s, r = document) => r.querySelector(s);
+export const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+export function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+const svg = (p, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${p}</svg>`;
+
+export const I = {
+  sun: svg('<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/>'),
+  alarm: svg('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.2l2.6 1.6M4.5 4.5 2.8 6.2M19.5 4.5l1.7 1.7"/>'),
+  lines: svg('<path d="M12 3.5l1.6 3.9 4.2.4-3.2 2.8 1 4.1L12 12.5l-3.6 2.2 1-4.1-3.2-2.8 4.2-.4z"/><path d="M5 19h14M8 22h8"/>'),
+  mic: svg('<rect x="9" y="2.8" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3.5"/>'),
+  sliders: svg('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/>'),
+  plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  play: svg('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>'),
+  stop: svg('<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/>'),
+  check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="2.6"'),
+  trash: svg('<path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l1 12.5h9l1-12.5"/>'),
+  edit: svg('<path d="M4 20l1-4.5L15.5 5a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.5 19z"/>'),
+  camera: svg('<path d="M3.5 8.5h3.3l1.7-2.5h7l1.7 2.5h3.3v10.5h-17z"/><circle cx="12" cy="13.5" r="3.6"/>'),
+  image: svg('<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4.5 3.5"/>'),
+  type: svg('<path d="M5 7V5h14v2M12 5v14M9 19h6"/>'),
+  lock: svg('<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>'),
+  bell: svg('<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>'),
+  close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  wave: svg('<path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 10.5v3M21 12h0"/>'),
+  sparkle: svg('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>'),
+};
+
+let toastTimer = null;
+export function toast(msg, ms = 2600) {
+  let t = $('#toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast';
+    t.className = 'toast glass';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+/** Opens a bottom sheet. Returns { el, close }. Only one sheet at a time. */
+let openOne = null;
+export function sheet(html, { onClose } = {}) {
+  if (openOne) openOne.close(true);
+  const scrim = document.createElement('div');
+  scrim.className = 'scrim';
+  const el = document.createElement('div');
+  el.className = 'sheet glass';
+  el.innerHTML = `<div class="grab"></div>${html}`;
+  document.body.append(scrim, el);
+  requestAnimationFrame(() => { scrim.classList.add('show'); el.classList.add('show'); });
+  let closed = false;
+  const s = {
+    el,
+    set(h) { el.innerHTML = `<div class="grab"></div>${h}`; },
+    close(quick) {
+      if (closed) return;
+      closed = true;
+      if (openOne === s) openOne = null;
+      scrim.classList.remove('show');
+      el.classList.remove('show');
+      setTimeout(() => { scrim.remove(); el.remove(); }, quick ? 0 : 260);
+      if (onClose) onClose();
+    },
+  };
+  scrim.addEventListener('click', () => s.close());
+  openOne = s;
+  return s;
+}
+export const currentSheet = () => openOne;
+
+export function fmt12(h, m) {
+  const ap = h < 12 ? 'am' : 'pm';
+  const hh = h % 12 === 0 ? 12 : h % 12;
+  return { t: `${hh}:${String(m).padStart(2, '0')}`, ap };
+}
+
+const SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+export const LETTER = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+export function daysLabel(days) {
+  const d = [...(days || [])].sort();
+  if (!d.length) return 'Once';
+  if (d.length === 7) return 'Every day';
+  if (d.join() === '1,2,3,4,5') return 'Weekdays';
+  if (d.join() === '0,6') return 'Weekends';
+  return d.map((x) => SHORT[x]).join(', ');
+}
+
+export function dayKey(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function inWords(ms) {
+  const min = Math.max(0, Math.round(ms / 60000));
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  if (h >= 24) return `in ${Math.round(h / 24)} day${Math.round(h / 24) > 1 ? 's' : ''}`;
+  if (h === 0) return `in ${m} min`;
+  return `in ${h} h ${m} min`;
+}
+
+export function pad3(n) {
+  return String(n).padStart(3, '0');
+}

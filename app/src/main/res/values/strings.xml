@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_ring">Wake-up alarms</string>
+    <string name="channel_ring_desc">Shows the ringing screen when an Aura alarm goes off</string>
+</resources>
