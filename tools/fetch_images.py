@@ -1,41 +1,15 @@
-"""Finds public-domain prints in the Wellcome Collection and saves candidates for the Dhyan screens."""
-import json, os, urllib.parse, urllib.request
-QUERIES = {
-    "hanuman": "Hanuman chromolithograph",
-    "ganesha": "Ganesha chromolithograph",
-    "shiva": "Shiva Parvati chromolithograph",
-    "ram": "Rama Sita enthroned chromolithograph",
-    "radha": "Krishna Radha chromolithograph",
-    "gita": "Arjuna Krishna Gita chromolithograph",
-    "gayatri": "Gayatri chromolithograph",
-    "vithoba": "Vithoba chromolithograph",
-    "krishna": "Krishna flute chromolithograph",
+"""Downloads the chosen public-domain prints (Wellcome Collection, Public Domain Mark) at high resolution."""
+import json, os, urllib.request
+IDS = {
+    "sitaram": "V0045046", "hanuman": "V0045076", "radha": "V0045038", "harekrishna": "V0045087",
+    "shiva": "V0045136", "ganesha": "V0044933", "gita": "V0045044",
 }
-OK = {"pdm", "cc-0", "cc-by"}
 os.makedirs("out", exist_ok=True)
-meta = []
-for key, q in QUERIES.items():
-    url = "https://api.wellcomecollection.org/catalogue/v2/works?" + urllib.parse.urlencode({"query": q, "pageSize": 12})
+for key, iid in IDS.items():
+    url = f"https://iiif.wellcomecollection.org/image/{iid}/full/2400,/0/default.jpg"
     try:
-        data = json.load(urllib.request.urlopen(url, timeout=60))
+        urllib.request.urlretrieve(url, f"out/{key}_{iid}.jpg")
+        print("ok", key, os.path.getsize(f"out/{key}_{iid}.jpg"))
     except Exception as e:
-        print("query failed", q, e); continue
-    n = 0
-    for w in data.get("results", []):
-        th = w.get("thumbnail") or {}
-        lic = (th.get("license") or {}).get("id")
-        if not th.get("url") or lic not in OK:
-            continue
-        base = th["url"].split("/full/")[0]
-        img = f"{base}/full/1000,/0/default.jpg"
-        name = f"{key}_{n:02d}_{w['id']}.jpg"
-        try:
-            urllib.request.urlretrieve(img, os.path.join("out", name))
-        except Exception as e:
-            print("download failed", img, e); continue
-        meta.append({"file": name, "work": w["id"], "title": w.get("title"), "license": lic, "image": img})
-        n += 1
-        if n >= 6:
-            break
-    print(key, n)
-json.dump(meta, open("out/meta.json", "w"), indent=1, ensure_ascii=False)
+        print("failed", key, e)
+json.dump(IDS, open("out/ids.json", "w"))

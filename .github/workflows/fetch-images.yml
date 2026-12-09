@@ -10,12 +10,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 tools/fetch_images.py
-      - name: Save to the image-candidates branch
+      - name: Save to the image-hires branch
         run: |
           cd out
-          git init -q -b image-candidates
+          git init -q -b image-hires
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add -A
           git commit -qm "Image candidates"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" image-candidates
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" image-hires
