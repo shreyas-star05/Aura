@@ -7,10 +7,36 @@ const KEY = 'aura.v1';
 const DEF_SETTINGS = { voice: 'heart', music: 'dawn', musicVol: 0.5, autoStopMin: 15, holdStop: true, lite: false };
 
 export let C = null; // content.json: built-in lines, prompts, voices, music
-export const S = { lines: [], recs: [], alarms: [], settings: { ...DEF_SETTINGS }, done: {}, audio: {}, welcomed: false };
+export let G = null; // gita.json: the 701 verses with meanings
+export const S = { lines: [], recs: [], alarms: [], settings: { ...DEF_SETTINGS }, done: {}, audio: {}, welcomed: false, dhyan: null };
+
+/** Dhyan tab: Gita reading, jaap counts, how-I-feel entries, breathing. */
+export function defDhyan() {
+  return {
+    gita: { started: false, from: 1, pos: 0, goal: 3, roman: true, fav: [], log: {}, rounds: 0 },
+    jaap: { last: '', counts: {}, prog: {}, totals: {}, days: {}, drone: true, bead: 'melody', vol: 0.8, volKeys: true, custom: [] },
+    mann: [],
+    breathe: { pattern: 'calm', min: 3, drone: false },
+  };
+}
+
+function mergeDhyan(saved) {
+  const d = defDhyan();
+  if (!saved) return d;
+  for (const k of Object.keys(d)) {
+    if (Array.isArray(d[k])) d[k] = Array.isArray(saved[k]) ? saved[k] : d[k];
+    else d[k] = { ...d[k], ...(saved[k] || {}) };
+  }
+  return d;
+}
 
 export async function load() {
-  C = await (await fetch('data/content.json')).json();
+  const [c, g] = await Promise.all([
+    fetch('data/content.json').then((r) => r.json()),
+    fetch('data/gita.json').then((r) => r.json()).catch(() => null),
+  ]);
+  C = c;
+  G = g;
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { saved = null; }
   const chosen = new Set(saved ? saved.lines.filter((l) => l.on).map((l) => l.id) : C.defaultSelected);
@@ -23,11 +49,12 @@ export async function load() {
   S.done = saved?.done || {};
   S.audio = saved?.audio || {};
   S.welcomed = !!saved?.welcomed;
+  S.dhyan = mergeDhyan(saved?.dhyan);
 }
 
 export function persist() {
   const lines = S.lines.map((l) => (l.builtin ? { id: l.id, builtin: true, on: l.on } : l));
-  localStorage.setItem(KEY, JSON.stringify({ v: 1, lines, recs: S.recs, alarms: S.alarms, settings: S.settings, done: S.done, audio: S.audio, welcomed: S.welcomed }));
+  localStorage.setItem(KEY, JSON.stringify({ v: 1, lines, recs: S.recs, alarms: S.alarms, settings: S.settings, done: S.done, audio: S.audio, welcomed: S.welcomed, dhyan: S.dhyan }));
 }
 
 /** Save and hand the latest plan to Android (which re-arms the alarms). */
@@ -105,7 +132,7 @@ export function newAlarm() {
   return {
     id: 'a' + Date.now().toString(36), h: 6, m: 30, days: [1, 2, 3, 4, 5], on: true, label: '',
     affirm: true, source: 'ai', voice: S.settings.voice, music: S.settings.music, count: 5, order: 'rotate',
-    stop: 'speak', snooze: 0, vibrate: true, gentle: true, recIds: [],
+    stop: 'speak', snooze: 0, vibrate: true, gentle: true, recIds: [], shlok: false,
   };
 }
 
@@ -119,7 +146,38 @@ export function plan() {
     texts,
     settings: { autoStopMin: S.settings.autoStopMin, holdStop: S.settings.holdStop, musicVol: S.settings.musicVol },
     mornings: mornings(),
+    gita: gitaPlan(),
   };
+}
+
+// ---- Gita: "today's shlok" for alarms that end with one ----
+export const verseRef = (x) => `${x[0]}.${x[1]}`;
+export function verseIndex(ref) {
+  if (!G) return -1;
+  const [c, v] = String(ref).split('.').map(Number);
+  return G.verses.findIndex((x) => x[0] === c && x[1] === v);
+}
+
+/** The next few unread verses, so an alarm can show one even if the app isn't opened for a few days. */
+function gitaPlan() {
+  if (!G || !S.dhyan || !S.alarms.some((a) => a.shlok)) return null;
+  const g = S.dhyan.gita;
+  const start = g.started ? g.pos : 0;
+  const list = G.verses.slice(start, start + 7).map((x) => ({ ref: verseRef(x), sa: x[3], en: x[5] }));
+  return list.length ? { list } : null;
+}
+
+/** One verse marked as read (here or on the alarm screen) moves the reading on and counts for the streak. */
+export function markVerseRead(ref, date) {
+  const g = S.dhyan.gita;
+  const i = verseIndex(ref);
+  if (i < 0 || i !== (g.started ? g.pos : 0)) return false;
+  if (!g.started) { g.started = true; g.from = 1; }
+  g.pos = i + 1;
+  const k = date || dayKey();
+  g.log[k] = (g.log[k] || 0) + 1;
+  if (g.pos >= G.verses.length) g.rounds = (g.rounds || 0) + 1;
+  return true;
 }
 
 // ---- your own lines in the AI voices (made on the phone, once) ----
@@ -183,6 +241,7 @@ export function takeActions() {
     if (x.type === 'done' && x.date) S.done[x.date] = 'done';
     if (x.type === 'once') { const a = S.alarms.find((y) => y.id === x.id); if (a) a.on = false; }
     if (x.type === 'snooze') notes.push('Snoozed');
+    if (x.type === 'gita' && x.ref) markVerseRead(x.ref, x.date);
   }
   if (list.length) persist();
   return { count: list.length, notes };

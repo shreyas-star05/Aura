@@ -48,7 +48,48 @@ object Store {
     }
 
     fun plan(ctx: Context): JSONObject = readObj(ctx, "plan.json")
-    fun savePlan(ctx: Context, json: String) = write(ctx, "plan.json", JSONObject(json).toString())
+    fun savePlan(ctx: Context, json: String) {
+        val o = JSONObject(json)
+        write(ctx, "plan.json", o.toString())
+        // Shlokas marked read on the alarm screen stay skipped until the app's new plan starts after them.
+        val list = o.optJSONObject("gita")?.optJSONArray("list")
+        val planned = mutableSetOf<String>()
+        if (list != null) for (i in 0 until list.length()) list.optJSONObject(i)?.optString("ref")?.let { planned.add(it) }
+        editState(ctx) { st ->
+            val done = st.optJSONArray("gitaDone")
+            if (done != null) {
+                val keep = JSONArray()
+                for (i in 0 until done.length()) done.optString(i).takeIf { it in planned }?.let { keep.put(it) }
+                st.put("gitaDone", keep)
+            }
+            Unit
+        }
+    }
+
+    /** A shlok marked as read on the alarm screen (the app counts it when it next opens). */
+    fun markGitaDone(ctx: Context, ref: String) {
+        editState(ctx) { st ->
+            val done = st.optJSONArray("gitaDone") ?: JSONArray()
+            var have = false
+            for (i in 0 until done.length()) if (done.optString(i) == ref) have = true
+            if (!have) done.put(ref)
+            st.put("gitaDone", done)
+            Unit
+        }
+    }
+
+    /** Today's shlok for an alarm that ends with one: the first planned verse not yet marked read. */
+    fun nextShlok(ctx: Context): JSONObject? {
+        val list = plan(ctx).optJSONObject("gita")?.optJSONArray("list") ?: return null
+        val done = state(ctx).optJSONArray("gitaDone")
+        val seen = mutableSetOf<String>()
+        if (done != null) for (i in 0 until done.length()) seen.add(done.optString(i))
+        for (i in 0 until list.length()) {
+            val v = list.optJSONObject(i) ?: continue
+            if (v.optString("ref") !in seen) return v
+        }
+        return null
+    }
 
     fun state(ctx: Context): JSONObject = readObj(ctx, "state.json")
     fun saveState(ctx: Context, o: JSONObject) = write(ctx, "state.json", o.toString())

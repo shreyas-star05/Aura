@@ -42,6 +42,28 @@ go --es sheet add; shot 07-add-line 5
 A shell input keyevent KEYCODE_BACK; sleep 2
 go --es sheet record; shot 08-record 5
 A shell input keyevent KEYCODE_BACK; sleep 2
+
+# Dhyan: home, Gita reader, jaap (counted with the volume button), Hanuman Chalisa, Mann, breathing.
+go --es screen dhyan; shot 09a-dhyan 6
+need "dhyan"
+go --es sheet gita; shot 09b-gita 5
+A shell input keyevent KEYCODE_BACK; sleep 1
+go --es sheet jaap:sitaram; sleep 5
+A shell input keyevent KEYCODE_VOLUME_UP; sleep 1
+A shell input keyevent KEYCODE_VOLUME_DOWN; sleep 1
+shot 09c-jaap 1
+A shell input keyevent KEYCODE_BACK; sleep 1
+go --es sheet jaap:chalisa; shot 09d-chalisa 5
+A shell input keyevent KEYCODE_BACK; sleep 1
+go --es sheet mann; shot 09e-mann 5
+A shell input keyevent KEYCODE_BACK; sleep 1
+go --es sheet breathe; shot 09f-breathe 4
+A shell input keyevent KEYCODE_BACK; sleep 1
+go --es screen today; sleep 2
+need "after dhyan"
+v=$(grep -c "jaap volume count" "$OUT/logcat-full.txt" || true)
+echo "volume buttons counted in jaap: ${v:-0} of 2" >> "$OUT/checks.txt"
+[ "${v:-0}" -ge 2 ] || problem "the volume buttons did not count in jaap"
 need "alarm test"
 
 # A real alarm in 25 s, app in the background, screen off. Stop by speaking: there is no

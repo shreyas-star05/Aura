@@ -163,6 +163,7 @@ class RingService : Service() {
             .put("hold", settings.optBoolean("holdStop", true))
             .put("pin", Store.hasPin(this))
             .put("autoStopMin", settings.optInt("autoStopMin", 15))
+            .apply { if (alarm.optBoolean("shlok", false)) Store.nextShlok(this@RingService)?.let { put("shlok", it) } }
     }
 
     // ---- called by the ringing screen (main thread) ----

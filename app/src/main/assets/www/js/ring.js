@@ -13,6 +13,7 @@ let pinCode = '';
 let closing = null;
 let autoListen = null;
 let hold = null;
+let shlokRead = false; // today's Gita shlok marked as read on this screen
 
 function parse(j) { try { return JSON.parse(j || '{}'); } catch (e) { return {}; } }
 
@@ -125,7 +126,9 @@ function paint() {
     <div class="ring">
       <div class="head"><div class="morning">MORNING ${pad3((s.mornings || 0) + 1)}</div>
         <div class="clock" id="clock">${clock()}</div><div class="faint">${label}</div></div>
-      ${s.affirm === false ? '<div class="stage"></div>' : `<div class="stage">
+      ${phase === 'done' && s.shlok ? `<div class="stage"><div class="board glass shlok"><div class="eyebrow">Today’s shlok · Gita ${esc(s.shlok.ref)}</div>
+        <div class="sa">${esc(s.shlok.sa).replace(/\n/g, '<br>')}</div><div class="en">${esc(s.shlok.en)}</div></div></div>`
+    : s.affirm === false ? '<div class="stage"></div>' : `<div class="stage">
         <div class="rail">${lines.map((_, i) => `<i class="c${i % 10} ${(respond || phase === 'done') && (i < step || phase === 'done') ? 'ok' : ''} ${i === now && phase !== 'done' ? 'now' : ''}"></i>`).join('')}</div>
         <div class="board glass" id="board">${lines.map((t, i) => `<div class="ln c${i % 10} ${i === now && phase !== 'done' ? 'now' : ''} ${(respond && i < step) || phase === 'done' ? 'ok' : ''}"><span>${esc(t)}</span></div>`).join('')}</div>
       </div>`}
@@ -147,6 +150,12 @@ function links(extra = '') {
 function dockHtml(phase) {
   const n = (s.lines || []).length;
   if (closing) return `<div class="hint" style="margin-top:30px">${esc(closing)}</div>`;
+  if (phase === 'done' && s.shlok) {
+    if (R.keepOpen) R.keepOpen(); // stay up after the alarm ends, so there is time to read
+    return `<div class="hint">${s.affirm === false ? 'Good morning' : `All ${n} done`} · Morning ${pad3((s.mornings || 0) + 1)}</div>
+      ${shlokRead ? '<div class="hint" style="color:var(--mint)">Marked as read ✓</div>' : '<button class="btn block" data-a="gita-read">Mark as read</button>'}
+      <div class="links"><button data-a="dismiss">Close</button></div>`;
+  }
   if (phase === 'done') {
     return `<div class="done-mark">✓</div><div class="hint">All ${n} done · Morning ${pad3((s.mornings || 0) + 1)}</div><div class="faint">Have a wonderful day.</div>`;
   }
@@ -203,6 +212,13 @@ document.addEventListener('click', (e) => {
   if (a === 'check') checkTyped();
   if (a === 'awake') finish('button');
   if (a === 'snooze') { stopMic(); R.snooze(); }
+  if (a === 'gita-read' && s.shlok && !shlokRead) {
+    if (R.gitaRead) R.gitaRead(s.shlok.ref);
+    shlokRead = true;
+    paint();
+    setTimeout(() => { if (R.dismiss) R.dismiss(); }, 1600);
+  }
+  if (a === 'dismiss') { if (R.dismiss) R.dismiss(); }
   if (a === 'help') { stopMic(); emergency = 'menu'; paint(); bindHold(); }
   if (a === 'back') { emergency = null; pinCode = ''; paint(); }
   if (a === 'pin') { emergency = 'pin'; pinCode = ''; paint(); }
@@ -250,6 +266,7 @@ function mockRing() {
   const lines = ['I wake up calm and ready.', 'I am enough, just as I am.', 'I can handle whatever today brings.', 'I am grateful for this new day.', 'Today, I choose to grow.'];
   const q = new URLSearchParams(location.search);
   const st = { id: 'test', label: 'Weekday wake-up', affirm: q.get('affirm') !== '0', stop: q.get('stop') || 'speak', snooze: 5, phase: 'intro', line: -1, lines, mornings: 14, hold: true, pin: true, autoStopMin: 15 };
+  if (q.has('shlok')) st.shlok = { ref: '2.47', sa: 'कर्मण्येवाधिकारस्ते मा फलेषु कदाचन ।\nमा कर्मफलहेतुर्भूर्मा ते सङ्गोऽस्त्वकर्मणि ॥', en: 'You have a right to your actions, but never to their results. Do not let the results be your motive, and do not cling to inaction.' };
   const emit = (t, d, ms) => setTimeout(() => window.Ring.onNative(t, JSON.stringify(d)), ms);
   const at = q.get('at');
   if (at === 'reading') { st.phase = 'reading'; st.line = 2; } else if (at === 'respond' || at === 'help' || at === 'pin') { st.phase = 'respond'; } else if (at === 'done') { st.phase = 'done'; } else {
@@ -263,6 +280,7 @@ function mockRing() {
     speechAvailable: () => true,
     listen(on) { if (on) { emit('speech', { kind: 'state', state: 'listening' }, 0); emit('speech', { kind: 'partial', text: (lines[step] || '').split(' ').slice(0, 2).join(' ') }, 600); emit('speech', { kind: 'piece', text: lines[step] || '' }, 1300); } },
     lineOk() {}, complete() {}, snooze() { emit('closing', { why: 'snooze', minutes: 5 }, 0); }, hold() {}, pin: (p) => p === '1234',
+    keepOpen() {}, gitaRead(ref) { window.__read = ref; }, dismiss() { window.__dismissed = true; },
   };
 }
 

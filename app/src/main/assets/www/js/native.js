@@ -84,6 +84,17 @@ function mock() {
     clearPin() { localStorage.removeItem('mockpin'); },
     hasPin: () => !!localStorage.getItem('mockpin'),
     haptic() {},
+    buzz() {},
+    jaapMode(on) { window.__jaap = on; },
+    shareImage(b64, text) { window.__shared = { b64, text }; return true; },
+    openUrl(u) { console.log('open', u); return true; },
     exitApp() {},
   };
+}
+
+// Desktop stand-in for the phone's volume buttons during jaap.
+if (!real) {
+  window.addEventListener('keydown', (e) => {
+    if (window.__jaap && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); fire('vol', {}); }
+  });
 }

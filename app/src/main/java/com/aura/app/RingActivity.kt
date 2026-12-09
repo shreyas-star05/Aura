@@ -37,6 +37,7 @@ class RingActivity : ComponentActivity() {
     @Volatile private var pageReady = false
     private var mic: Mic? = null
     private var fallbackLine: TextView? = null
+    @Volatile private var holdOpen = false // the page is showing today's shlok after the alarm
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -105,7 +106,12 @@ class RingActivity : ComponentActivity() {
             } catch (e: Exception) {
                 ""
             }
-            main.postDelayed({ finishAndRemoveTask() }, if (why == "done") 600L else 1800L)
+            val wait = when {
+                why == "done" && holdOpen -> 5 * 60_000L // time to read the shlok; Close or Mark as read ends it sooner
+                why == "done" -> 600L
+                else -> 1800L
+            }
+            main.postDelayed({ if (!isFinishing) finishAndRemoveTask() }, wait)
         }
     }
 
@@ -236,6 +242,20 @@ class RingActivity : ComponentActivity() {
             if (ok) runOnUiThread { RingService.current?.emergency("pin") }
             return ok
         }
+
+        @JavascriptInterface
+        fun keepOpen() {
+            holdOpen = true
+        }
+
+        @JavascriptInterface
+        fun gitaRead(ref: String) {
+            Store.addAction(this@RingActivity, JSONObject().put("type", "gita").put("ref", ref).put("date", java.time.LocalDate.now().toString()))
+            Store.markGitaDone(this@RingActivity, ref)
+        }
+
+        @JavascriptInterface
+        fun dismiss() = runOnUiThread { if (!isFinishing) finishAndRemoveTask() }
 
         @JavascriptInterface
         fun haptic(kind: String) = runOnUiThread {

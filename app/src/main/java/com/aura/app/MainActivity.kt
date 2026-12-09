@@ -3,6 +3,7 @@ package com.aura.app
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationManager
+import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -14,9 +15,15 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.provider.Settings
+import android.util.Base64
 import android.util.Log
 import android.view.HapticFeedbackConstants
+import android.view.KeyEvent
+import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.widget.FrameLayout
@@ -31,10 +38,10 @@ import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.File
 import java.lang.ref.WeakReference
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Hosts the app screens (assets/www) and gives them what a web page can't do: real alarms, the
@@ -57,6 +64,7 @@ class MainActivity : ComponentActivity() {
     private val mic by lazy { Mic(this, { emit("speech", it) }, { answer -> requestMic(answer) }) }
     private val recorder by lazy { Recorder(this) { emit("rec", it) } }
     private var preview: Routine? = null
+    @Volatile private var volCount = false // jaap: the volume buttons add one instead of changing the volume
     private var sampler: MediaPlayer? = null
     private var micAnswer: ((Boolean) -> Unit)? = null
     private var cameraUri: Uri? = null
@@ -165,6 +173,25 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         emit("resume", "{}")
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val vol = event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
+        if (volCount && vol && pageReady) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                Log.i(TAG, "jaap volume count")
+                emit("vol", "{}")
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    private fun vibrator(): Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        getSystemService(VibratorManager::class.java)?.defaultVibrator
+    } else {
+        @Suppress("DEPRECATION")
+        getSystemService(Vibrator::class.java)
     }
 
     override fun onPause() {
@@ -475,6 +502,75 @@ class MainActivity : ComponentActivity() {
                 else -> HapticFeedbackConstants.CLOCK_TICK
             }
             web.performHapticFeedback(c)
+        }
+
+        /** Jaap and breathing: keep the screen on, and (if wanted) count with the volume buttons. */
+        @JavascriptInterface
+        fun jaapMode(on: Boolean, volKeys: Boolean) = runOnUiThread {
+            volCount = on && volKeys
+            if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+
+        /** A short buzz for each count; a longer one at the end of a mala. */
+        @JavascriptInterface
+        fun buzz(ms: Int) {
+            val v = vibrator() ?: return
+            try {
+                val effect = when {
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && ms <= 20 -> VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && ms <= 60 -> VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
+                    else -> VibrationEffect.createOneShot(ms.coerceIn(10, 400).toLong(), VibrationEffect.DEFAULT_AMPLITUDE)
+                }
+                v.vibrate(effect)
+            } catch (e: Exception) {
+                Log.w(TAG, "buzz", e)
+            }
+        }
+
+        /** Shares a shlok picture made by the page (JPEG, base64) with any app. */
+        @JavascriptInterface
+        fun shareImage(b64: String, text: String): Boolean = try {
+            val bytes = Base64.decode(b64, Base64.DEFAULT)
+            val dir = File(cacheDir, "share").apply { mkdirs() }
+            dir.listFiles()?.forEach { it.delete() }
+            val f = File(dir, "aura_shlok_${System.currentTimeMillis()}.jpg")
+            f.writeBytes(bytes)
+            val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.files", f)
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "image/jpeg"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_TEXT, text)
+                clipData = ClipData.newRawUri("", uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            runOnUiThread {
+                try {
+                    startActivity(Intent.createChooser(send, "Share this shlok"))
+                } catch (e: Exception) {
+                    Log.w(TAG, "share failed", e)
+                    emit("openfail", JSONObject().put("what", "share").toString())
+                }
+            }
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "share failed", e)
+            false
+        }
+
+        /** Opens a web page in the phone's own apps (YouTube, a browser). Aura itself stays offline. */
+        @JavascriptInterface
+        fun openUrl(url: String): Boolean {
+            if (!url.startsWith("https://")) return false
+            runOnUiThread {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (e: Exception) {
+                    Log.w(TAG, "open url failed", e)
+                    emit("openfail", JSONObject().put("what", "url").toString())
+                }
+            }
+            return true
         }
 
         @JavascriptInterface

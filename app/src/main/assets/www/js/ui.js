@@ -28,7 +28,30 @@ export const I = {
   close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
   wave: svg('<path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 10.5v3M21 12h0"/>'),
   sparkle: svg('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>'),
+  lotus: svg('<path d="M12 4.6c-2 1.7-2.6 3.8-2.6 5.7 0 2.2 1.1 4.1 2.6 5.3 1.5-1.2 2.6-3.1 2.6-5.3 0-1.9-.6-4-2.6-5.7z"/><path d="M11.4 15.6c-2.5.2-5.3-1-7.2-4 2.4-.6 5-.1 6.9 1.6M12.6 15.6c2.5.2 5.3-1 7.2-4-2.4-.6-5-.1-6.9 1.6"/><path d="M4 19c3.5-1.4 12.5-1.4 16 0"/>'),
+  back: svg('<path d="M15 5l-7 7 7 7"/>'),
+  arrow: svg('<path d="M5 12h13M13 6l6 6-6 6"/>'),
+  heart: svg('<path d="M12 19.5s-7.5-4.6-7.5-10.1A4.3 4.3 0 0 1 12 6.9a4.3 4.3 0 0 1 7.5 2.5c0 5.5-7.5 10.1-7.5 10.1z"/>'),
+  heartFill: svg('<path d="M12 19.5s-7.5-4.6-7.5-10.1A4.3 4.3 0 0 1 12 6.9a4.3 4.3 0 0 1 7.5 2.5c0 5.5-7.5 10.1-7.5 10.1z" fill="currentColor"/>'),
+  share: svg('<circle cx="6" cy="12" r="2.3"/><circle cx="17.5" cy="6" r="2.3"/><circle cx="17.5" cy="18" r="2.3"/><path d="M8.1 10.9l7.3-3.8M8.1 13.1l7.3 3.8"/>'),
+  more: svg('<circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/>'),
+  reset: svg('<path d="M4.6 12a7.4 7.4 0 1 0 2.2-5.3M4.6 4.6v3.9h3.9"/>'),
+  book: svg('<path d="M3.8 5.6c2.9-1 5.8-1 8.2.8 2.4-1.8 5.3-1.8 8.2-.8v12.9c-2.9-1-5.8-1-8.2.8-2.4-1.8-5.3-1.8-8.2-.8z"/><path d="M12 6.4v13"/>'),
+  breathe: svg('<path d="M3 9h10.5a3 3 0 1 0-3-3M3 15h14.5a3 3 0 1 1-3 3M3 12h7.5"/>'),
+  music: svg('<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>'),
+  yt: svg('<rect x="2.8" y="5.5" width="18.4" height="13" rx="4"/><path d="M10.2 9.1v5.8l5-2.9z" fill="currentColor"/>'),
+  mala: svg('<circle cx="12" cy="10.5" r="6.8" stroke-width="2.5" stroke-dasharray=".01 3.56"/><path d="M12 17.6v3.6"/>'),
+  smile: svg('<circle cx="12" cy="12" r="8.6"/><path d="M8.6 14c1.9 2.1 4.9 2.1 6.8 0"/><circle cx="9" cy="10" r=".7" fill="currentColor"/><circle cx="15" cy="10" r=".7" fill="currentColor"/>'),
 };
+
+const MOUTH = { 1: 'M8.6 16.4c1.9-2.1 4.9-2.1 6.8 0', 2: 'M9 15.7c1.8-.9 4.2-.9 6 0', 3: 'M9 15.2h6', 4: 'M8.7 14.3c1.8 2 4.8 2 6.6 0', 5: 'M8.2 13.9c2 2.9 5.6 2.9 7.6 0' };
+/** A small line-drawn face for a mood from 1 (low) to 5 (peaceful). */
+export function face(v, size = 30) {
+  const eyes = v === 5
+    ? '<path d="M8 10.3c.6-.6 1.4-.6 2 0M14 10.3c.6-.6 1.4-.6 2 0"/>'
+    : '<circle cx="9" cy="10" r=".95" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r=".95" fill="currentColor" stroke="none"/>';
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/>${eyes}<path d="${MOUTH[v] || MOUTH[3]}"/></svg>`;
+}
 
 let toastTimer = null;
 export function toast(msg, ms = 2600) {

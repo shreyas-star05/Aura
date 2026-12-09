@@ -1,6 +1,7 @@
-// Aura app screens: Today, Alarms, Lines, My voice, Settings.
+// Aura app screens: Today, Alarms, Lines (with My voice), Dhyan, Settings.
 import { N, on } from './native.js';
 import * as st from './store.js';
+import * as dh from './dhyan.js';
 import { $, $$, esc, I, toast, sheet, currentSheet, fmt12, daysLabel, LETTER, dayKey, inWords } from './ui.js';
 
 const S = st.S;
@@ -8,6 +9,7 @@ const app = document.getElementById('app');
 let C = null;
 let tab = 'today';
 let linesFilter = 'all';
+let linesView = 'lines'; // lines | voice
 let boot = {};
 let previewing = null; // { where }
 let ed = null; // open alarm editor: { d, orig, s }
@@ -20,7 +22,7 @@ const TABS = [
   ['today', 'Today', I.sun],
   ['alarms', 'Alarms', I.alarm],
   ['lines', 'Lines', I.lines],
-  ['voice', 'My voice', I.mic],
+  ['dhyan', 'Dhyan', I.lotus],
   ['settings', 'Settings', I.sliders],
 ];
 const CAT = () => Object.fromEntries([...C.categories.map((c) => [c.id, c.name]), ['mine', 'Mine']]);
@@ -35,12 +37,13 @@ const STOP_HINT = {
 async function start() {
   await st.load();
   C = st.C;
+  await dh.init({ render: (keep) => render(keep) });
   try { boot = JSON.parse(N.ready() || '{}'); } catch (e) { boot = {}; }
-  if (boot.demo) st.loadDemo();
+  if (boot.demo) { st.loadDemo(); dh.demo(); }
   if ('lite' in boot) { S.settings.lite = !!boot.lite; st.persist(); }
   st.takeActions();
   document.body.classList.toggle('lite', !!S.settings.lite);
-  if (boot.screen) tab = boot.screen;
+  if (boot.screen === 'voice') { tab = 'lines'; linesView = 'voice'; } else if (boot.screen) tab = boot.screen;
   render();
   st.syncNow();
   if (boot.quiet) quiet = true;
@@ -48,7 +51,14 @@ async function start() {
   if (boot.sheet) openNamed(boot.sheet);
 }
 
+const DHYAN_NAMES = ['gita', 'mann', 'verse', 'jaap', 'chants', 'breathe', 'share'];
+
 function openNamed(name) {
+  if (DHYAN_NAMES.includes(String(name).split(':')[0])) {
+    if (tab !== 'dhyan') { tab = 'dhyan'; render(false); }
+    dh.openNamed(name);
+    return;
+  }
   if (name === 'alarm') openAlarm(S.alarms[0]?.id);
   if (name === 'add') openAdd('type');
   if (name === 'record') openRec();
@@ -56,6 +66,8 @@ function openNamed(name) {
 }
 
 function go(t) {
+  if (t === 'dhyan' && tab === 'dhyan') dh.home(); // tapping Dhyan again goes back to its first page
+  if (t === 'voice') { t = 'lines'; linesView = 'voice'; }
   tab = t;
   stopPreview();
   render(false);
@@ -64,7 +76,8 @@ function go(t) {
 function render(keepScroll = true) {
   const old = $('#screen');
   const y = keepScroll && old ? old.scrollTop : 0;
-  const screens = { today: todayHtml, alarms: alarmsHtml, lines: linesHtml, voice: voiceHtml, settings: settingsHtml };
+  const screens = { today: todayHtml, alarms: alarmsHtml, lines: linesHtml, dhyan: dh.html, settings: settingsHtml };
+  document.body.classList.toggle('dhyan', tab === 'dhyan');
   app.innerHTML = `<main class="screen" id="screen">${(screens[tab] || todayHtml)()}</main>${navHtml()}`;
   $('#screen').scrollTop = y;
 }
@@ -173,7 +186,7 @@ function todayHtml() {
         <button class="btn ghost sm" data-act="preview-next">${previewing ? `${I.stop} Stop` : `${I.play} Hear it`}</button></div>
         <ol class="lines-preview ${previewing ? 'playing' : ''}" id="pv">${ids.map((id, i) => `<li data-i="${i}"><span class="dot c${i % 10}"></span><span>${esc(st.textOf(id))}</span></li>`).join('')}</ol></section>`;
     } else if (n.a.affirm) {
-      h += `<section class="card glass"><div class="muted">${n.a.source === 'mine' ? 'No recordings yet — record a line in My voice.' : 'No lines chosen — pick some in Lines.'}</div></section>`;
+      h += `<section class="card glass"><div class="muted">${n.a.source === 'mine' ? 'No recordings yet — record a line in Lines › My voice.' : 'No lines chosen — pick some in Lines.'}</div></section>`;
     }
   } else {
     h += `<section class="card glass center"><div class="eyebrow">No alarm yet</div>
@@ -219,7 +232,7 @@ function alarmEditorHtml() {
     <div class="${d.affirm ? '' : 'hide'}">
       <div class="field"><label>Voice</label>${seg('ed-seg', 'source', [['ai', 'AI voice'], ['mine', 'My voice']], d.source)}</div>
       <div class="field">${d.source === 'mine'
-        ? `<div class="faint small" style="margin:0 4px">Plays your recordings (${st.S.recs.length}). Record more in My voice.</div>`
+        ? `<div class="faint small" style="margin:0 4px">Plays your recordings (${st.S.recs.length}). Record more in Lines › My voice.</div>`
         : voicesPicker('ed-voice', d.voice)}</div>
       <div class="field"><label>Music</label>${musicPicker('ed-music', d.music)}</div>
       <div class="field between"><div><b>Lines each morning</b><div class="faint small">${poolNote}</div></div>
@@ -231,6 +244,7 @@ function alarmEditorHtml() {
     <div class="field"><label>Snooze</label>${seg('ed-seg', 'snooze', [[0, 'Off'], [5, '5 min'], [10, '10 min']], d.snooze)}</div>
     <div class="between field"><div><b>Gentle start</b><div class="faint small">Starts soft, louder over a minute</div></div>${sw('ed-switch', 'gentle', d.gentle)}</div>
     <div class="between field"><div><b>Vibrate</b><div class="faint small">If you don’t respond</div></div>${sw('ed-switch', 'vibrate', d.vibrate)}</div>
+    <div class="between field"><div><b>End with a Gita shlok</b><div class="faint small">Once you’re up, the next shlok from your Gita reading. Mark it read right there.</div></div>${sw('ed-switch', 'shlok', d.shlok)}</div>
     <div class="stack">
       <button class="btn block" data-act="ed-save">Save alarm</button>
       ${d.affirm ? `<button class="btn ghost block" data-act="ed-preview">${previewing ? `${I.stop} Stop` : `${I.play} Hear this alarm`}</button>` : ''}
@@ -272,13 +286,19 @@ function saveAlarm() {
 
 // ---------------- Lines ----------------
 
+function linesSeg() {
+  return `<div class="seg lines-seg">${[['lines', 'Lines'], ['voice', 'My voice']].map(([k, l]) => `<button data-act="lines-view" data-v="${k}" class="${linesView === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+}
+
 function linesHtml() {
+  if (linesView === 'voice') return voiceHtml();
   const chosen = st.chosenLines().length;
   const filters = [['all', 'All'], ['on', 'Chosen'], ['mine', 'Mine'], ...C.categories.map((c) => [c.id, c.name])];
   const cat = CAT();
   const list = S.lines.filter((l) => linesFilter === 'all' || (linesFilter === 'on' ? l.on : l.cat === linesFilter));
   let h = `<div class="top"><div><h1>Your lines</h1><div class="muted small" style="margin-top:6px">${chosen} chosen · alarms read a few each morning, a new set every day</div></div>
     <button class="btn sm" data-act="line-add">${I.plus} Add</button></div>
+    ${linesSeg()}
     <div class="scroll-chips">${filters.map(([k, n]) => `<button class="chip ${linesFilter === k ? 'on' : ''}" data-act="lines-filter" data-v="${k}">${n}</button>`).join('')}</div>`;
   if (!list.length) h += `<p class="muted center">Nothing here yet.</p>`;
   h += `<div class="list">${list.map((l) => `<div class="line-row ${l.on ? 'on' : ''}" data-act="line-toggle" data-id="${l.id}">
@@ -358,6 +378,7 @@ function lineEditHtml(l) {
 
 function voiceHtml() {
   let h = `<div class="top"><h1>My voice</h1><button class="btn sm" data-act="rec-new">${I.mic} Record</button></div>
+    ${linesSeg()}
     <section class="card glass"><p class="muted" style="margin:0">Record affirmations in your own voice. In an alarm, choose <b>My voice</b> and Aura plays them over soft music when you wake up.</p></section>`;
   if (!S.recs.length) {
     h += `<section class="card glass center"><p class="muted">No recordings yet.</p><button class="btn" data-act="rec-new">${I.mic} Record your first line</button></section>`;
@@ -433,6 +454,7 @@ function settingsHtml() {
       <p class="faint small" style="margin:0">Restarting or switching off the phone also stops a ringing alarm.</p></section>
     <section class="card glass"><h2>Make sure alarms ring</h2>${reliabilityRows(true)}</section>
     <section class="card glass"><div class="between"><div><b>Lighter glass</b><div class="faint small">Less blur, smoother on older phones</div></div>${sw('set-switch', 'lite', S.settings.lite)}</div></section>
+    <p class="faint small center" style="margin:0 10px 10px">Dhyan: the Gita’s Sanskrit text is public domain and its meanings are written for Aura. The paintings are 19th-century prints from the Wellcome Collection, in the public domain.</p>
     <div class="center faint small">Aura ${esc(boot.version || '')}</div>
     <div class="credit">made by Shreyas</div>`;
 }
@@ -514,11 +536,15 @@ function act(name, el, e) {
       paintEd();
       break;
     }
-    case 'ed-switch': ed.d[el.dataset.k] = el.checked; if (el.dataset.k === 'affirm') paintEd(); break;
+    case 'ed-switch':
+      ed.d[el.dataset.k] = el.checked;
+      if (el.dataset.k === 'affirm') paintEd();
+      if (el.dataset.k === 'shlok' && el.checked && !S.dhyan.gita.started) toast('It starts from Chapter 1. Choose where to begin in Dhyan › Gita.');
+      break;
     case 'ed-seg': {
       const k = el.dataset.k;
       ed.d[k] = k === 'snooze' ? Number(v) : v;
-      if (k === 'source' && v === 'mine' && !S.recs.length) toast('Record a line in My voice first');
+      if (k === 'source' && v === 'mine' && !S.recs.length) toast('Record a line in Lines › My voice first');
       if (k === 'stop' && v === 'speak' && status().mic === false) N.askMic();
       paintEd();
       break;
@@ -552,6 +578,7 @@ function act(name, el, e) {
     }
     // ----- lines -----
     case 'lines-filter': linesFilter = v; render(false); break;
+    case 'lines-view': linesView = v; stopPreview(); render(false); break;
     case 'line-toggle': {
       const l = st.lineById(id);
       if (l) { l.on = !l.on; st.save(); render(); N.haptic('tick'); }
@@ -682,6 +709,7 @@ function act(name, el, e) {
       break;
     }
     default:
+      dh.act(name, el, e);
       break;
   }
 }
@@ -763,8 +791,11 @@ on('resume', () => {
   const r = st.takeActions();
   if (r.count) st.syncNow();
   if (!quiet) st.ensureAudio();
+  dh.onResume();
   if (!currentSheet()) render();
 });
+
+on('pause', () => dh.onPause());
 
 on('open', (o) => {
   if (o.screen) go(o.screen);
@@ -774,10 +805,12 @@ on('open', (o) => {
 window.Aura.back = () => {
   const s = currentSheet();
   if (s) { s.close(); return true; }
+  if (dh.back(tab === 'dhyan')) return true;
+  if (tab === 'lines' && linesView === 'voice') { linesView = 'lines'; render(false); return true; }
   if (tab !== 'today') { go('today'); return true; }
   return false;
 };
 
-setInterval(() => { if (tab === 'today' && !currentSheet() && !previewing) render(); }, 60_000);
+setInterval(() => { if (tab === 'today' && !currentSheet() && !previewing && !dh.isOpen()) render(); }, 60_000);
 
 start();

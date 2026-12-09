@@ -1,0 +1,12 @@
+Pictures used on the Dhyan screens (cropped and resized for Aura by tools/images/make_dhyan_images.py).
+All are 19th-century chromolithographs in the Wellcome Collection, marked Public Domain Mark.
+Image server: https://iiif.wellcomecollection.org/image/<ID>/full/2400,/0/default.jpg
+
+sitaram.jpg      V0045046  Rama and Sita enthroned
+hanuman.jpg      V0045076  Hanuman (detail), from a Vishnu temple print
+hari.jpg         V0045076  Vishnu (detail), from the same print
+radha.jpg        V0045038  Radha and Krishna
+harekrishna.jpg  V0045087  Krishna playing the flute, with Radha
+shiva.jpg        V0045136  Shiva, Parvati and Ganesha
+ganesha.jpg      V0044933  Ganesha
+gita.jpg         V0045044  Krishna and Arjuna on the chariot
