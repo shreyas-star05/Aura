@@ -81,12 +81,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # The host SwiftShader GPU makes the newest emulator close as soon as a WebView draws,
+          # so the check runs with the emulator's in-guest renderer.
           - name: api34-guestgpu
             api: 34
             gpu: guest
-          - name: api33-swiftshader
-            api: 33
-            gpu: swiftshader_indirect
     steps:
       - uses: actions/checkout@v4
 

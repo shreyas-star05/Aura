@@ -268,3 +268,5 @@ input[type="range"] { width: 100%; accent-color: #c3a8ff; }
 .seg button svg { display: inline-block; width: 17px; height: 17px; vertical-align: -3px; margin-right: 5px; }
 .quick button b { font-weight: 600; }
 .status-row > span svg { width: 20px; height: 20px; }
+/* lighter glass: sheets become solid so the screen behind doesn't show through */
+body.lite .sheet { background: rgba(24, 19, 58, 0.98); }
