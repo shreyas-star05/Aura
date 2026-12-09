@@ -1,0 +1,21 @@
+name: Fetch image candidates
+on:
+  push:
+    branches: [ tools/fetch-images ]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/fetch_images.py
+      - name: Save to the image-candidates branch
+        run: |
+          cd out
+          git init -q -b image-candidates
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -qm "Image candidates"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" image-candidates
