@@ -14,6 +14,7 @@ let ed = null; // open alarm editor: { d, orig, s }
 let add = null; // open "add a line" sheet
 let rec = null; // open "record" sheet
 let pin = null; // open PIN sheet
+let quiet = false; // test build: don't make AI-voice audio while taking screenshots
 
 const TABS = [
   ['today', 'Today', I.sun],
@@ -36,13 +37,14 @@ async function start() {
   C = st.C;
   try { boot = JSON.parse(N.ready() || '{}'); } catch (e) { boot = {}; }
   if (boot.demo) st.loadDemo();
-  if (boot.lite) { S.settings.lite = true; st.persist(); }
+  if ('lite' in boot) { S.settings.lite = !!boot.lite; st.persist(); }
   st.takeActions();
   document.body.classList.toggle('lite', !!S.settings.lite);
   if (boot.screen) tab = boot.screen;
   render();
   st.syncNow();
-  st.ensureAudio();
+  if (boot.quiet) quiet = true;
+  if (!quiet) st.ensureAudio();
   if (boot.sheet) openNamed(boot.sheet);
 }
 
@@ -760,7 +762,7 @@ on('permissions', () => { if (!currentSheet() && (tab === 'alarms' || tab === 's
 on('resume', () => {
   const r = st.takeActions();
   if (r.count) st.syncNow();
-  st.ensureAudio();
+  if (!quiet) st.ensureAudio();
   if (!currentSheet()) render();
 });
 
