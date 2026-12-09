@@ -61,6 +61,14 @@ go --es sheet breathe; shot 09f-breathe 4
 A shell input keyevent KEYCODE_BACK; sleep 1
 go --es screen today; sleep 2
 need "after dhyan"
+# Jaap with a recording: the phone plays it and counts by itself to 3, with the screen off.
+go --es test_chant test.m4a; sleep 3
+A shell input keyevent KEYCODE_SLEEP
+for i in $(seq 1 15); do sleep 2; alive || break; if logs | grep -q "chant done count=3"; then break; fi; done
+need "chant test"
+grep -E "chant (started|count|done|stopped)" "$OUT/logcat-full.txt" > "$OUT/chant.txt" || true
+grep -q "chant done count=3" "$OUT/logcat-full.txt" && echo "recording counted by itself to 3 with the screen off: yes" >> "$OUT/checks.txt" || problem "the recording did not count to 3 with the screen off"
+A shell input keyevent KEYCODE_WAKEUP; A shell wm dismiss-keyguard; sleep 2
 v=$(grep -c "jaap volume count" "$OUT/logcat-full.txt" || true)
 echo "volume buttons counted in jaap: ${v:-0} of 2" >> "$OUT/checks.txt"
 [ "${v:-0}" -ge 2 ] || problem "the volume buttons did not count in jaap"

@@ -22,11 +22,13 @@ object Web {
     const val BG = "#07061A"
 
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
-    fun setup(ctx: Context, web: WebView, bridge: Any, name: String, onLoaded: (() -> Unit)? = null) {
-        val loader = WebViewAssetLoader.Builder()
+    fun setup(ctx: Context, web: WebView, bridge: Any, name: String, onLoaded: (() -> Unit)? = null, chants: Boolean = false) {
+        val builder = WebViewAssetLoader.Builder()
             .setDomain(HOST)
             .addPathHandler("/", AppAssets(ctx))
-            .build()
+        // The user's own chant recordings, so the page can preview them (files/chants).
+        if (chants) builder.addPathHandler("/chants/", WebViewAssetLoader.InternalStoragePathHandler(ctx, ChantService.dir(ctx).apply { mkdirs() }))
+        val loader = builder.build()
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true

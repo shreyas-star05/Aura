@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.media.AudioAttributes
+import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
@@ -18,6 +19,7 @@ import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.provider.OpenableColumns
 import android.provider.Settings
 import android.util.Base64
 import android.util.Log
@@ -79,6 +81,8 @@ class MainActivity : ComponentActivity() {
         if (!Alarms.canExact(this)) openSettingsFor("exact")
     }
     private val pickImage = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> readText(uri) }
+    private var pickAudioFor: String? = null
+    private val pickAudio = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> audioPicked(uri) }
     private val takePhoto = registerForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         readText(if (ok) cameraUri else null)
     }
@@ -103,7 +107,8 @@ class MainActivity : ComponentActivity() {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = false
         }
-        Web.setup(this, web, Bridge(), "AuraNative")
+        Web.setup(this, web, Bridge(), "AuraNative", chants = true)
+        ChantService.listener = { type, json -> emit(type, json) }
         readLaunch(intent)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -151,6 +156,21 @@ class MainActivity : ComponentActivity() {
         i.getStringExtra("sheet")?.let { launch.put("sheet", it) }
         val s = i.getIntExtra("test_alarm", 0)
         if (s > 0) main.postDelayed({ Alarms.testRing(this, s, i.getStringExtra("test_stop") ?: "speak") }, 1500)
+        // A recording counted by itself, three times, with the screen off (test build only: a 2-second tone).
+        i.getStringExtra("test_chant")?.let { file ->
+            try {
+                val dir = ChantService.dir(this).apply { mkdirs() }
+                assets.open("ci/test-chant.m4a").use { inp -> File(dir, file).outputStream().use { inp.copyTo(it) } }
+            } catch (e: Exception) {
+                Log.w(TAG, "test chant file", e)
+            }
+            main.postDelayed({
+                ChantService.play(
+                    this,
+                    JSONObject().put("id", "test").put("file", file).put("per", 1).put("target", 3).put("title", "Test chant").toString(),
+                )
+            }, 1500)
+        }
         if (i.getBooleanExtra("test_tts", false)) {
             Voice.render(this, "t_test", "This is my morning voice, made right here on this phone.", "heart") { ok, info ->
                 val f = Store.ttsFile(this, "heart", "t_test")
@@ -201,6 +221,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         if (current?.get() === this) current = null
+        ChantService.listener = null
         try {
             mic.stop()
             recorder.cancel()
@@ -214,6 +235,58 @@ class MainActivity : ComponentActivity() {
     }
 
     // ---------------- helpers ----------------
+
+    /** A song file picked for a chant: copied into the app's own storage (files/chants/<id>.<ext>). */
+    private fun audioPicked(uri: Uri?) {
+        val id = pickAudioFor ?: return
+        pickAudioFor = null
+        if (uri == null) {
+            emit("audioPicked", JSONObject().put("id", id).put("ok", false).put("cancelled", true).toString())
+            return
+        }
+        Thread {
+            val out = JSONObject().put("id", id)
+            try {
+                val safe = id.replace(Regex("[^A-Za-z0-9_-]"), "_").take(60)
+                val name = displayName(uri) ?: "recording"
+                val ext = name.substringAfterLast('.', "").lowercase().takeIf { it.matches(Regex("[a-z0-9]{1,5}")) } ?: "m4a"
+                val dir = ChantService.dir(this).apply { mkdirs() }
+                val tmp = File(dir, "$safe.part")
+                val input = contentResolver.openInputStream(uri) ?: throw IllegalStateException("can't read the file")
+                input.use { inp -> tmp.outputStream().use { inp.copyTo(it) } }
+                val r = MediaMetadataRetriever()
+                val ms = try {
+                    r.setDataSource(tmp.path)
+                    r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+                } catch (e: Exception) {
+                    0L
+                } finally {
+                    r.release()
+                }
+                if (ms <= 0) {
+                    tmp.delete()
+                    out.put("ok", false).put("error", "not audio")
+                } else {
+                    dir.listFiles()?.filter { it.name.startsWith("$safe.") && it.name != tmp.name }?.forEach { it.delete() }
+                    val f = File(dir, "$safe.$ext")
+                    if (!tmp.renameTo(f)) throw IllegalStateException("can't save the file")
+                    out.put("ok", true).put("file", f.name).put("name", name).put("dur", ms / 1000.0).put("bytes", f.length())
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "audio pick failed", e)
+                out.put("ok", false).put("error", e.message ?: "failed")
+            }
+            emit("audioPicked", out.toString())
+        }.start()
+    }
+
+    private fun displayName(uri: Uri): String? = try {
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        }
+    } catch (e: Exception) {
+        null
+    }
 
     private fun alarmStatus(): String {
         val nm = getSystemService(NotificationManager::class.java)
@@ -572,6 +645,40 @@ class MainActivity : ComponentActivity() {
             }
             return true
         }
+
+        /** Jaap with a singer's recording: pick the file, then play, pause, resume, stop. */
+        @JavascriptInterface
+        fun pickAudio(id: String) = runOnUiThread {
+            pickAudioFor = id
+            try {
+                pickAudio.launch(arrayOf("audio/*"))
+            } catch (e: Exception) {
+                pickAudioFor = null
+                emit("audioPicked", JSONObject().put("id", id).put("ok", false).put("error", "no file picker").toString())
+            }
+        }
+
+        @JavascriptInterface
+        fun removeAudio(file: String) {
+            val dir = ChantService.dir(this@MainActivity)
+            val f = File(dir, file)
+            if (f.parentFile?.canonicalPath == dir.canonicalPath) f.delete()
+        }
+
+        @JavascriptInterface
+        fun chantPlay(cfg: String) = ChantService.play(this@MainActivity, cfg)
+
+        @JavascriptInterface
+        fun chantPause() = runOnUiThread { ChantService.current?.pauseChant() }
+
+        @JavascriptInterface
+        fun chantResume() = runOnUiThread { ChantService.current?.resumeChant() }
+
+        @JavascriptInterface
+        fun chantStop() = runOnUiThread { ChantService.current?.stopChant("user") }
+
+        @JavascriptInterface
+        fun chantState(): String = ChantService.state()
 
         @JavascriptInterface
         fun exitApp() = runOnUiThread { moveTaskToBack(true) }

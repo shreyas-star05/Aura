@@ -41,10 +41,30 @@ function mock() {
   const q = new URLSearchParams(location.search);
   let recTimer = null;
   let recId = '';
+  const pending = []; // actions the "phone" leaves for the app, like the real Store
+  // Stand-in for the chant player (ChantService): time runs faster so tests don't wait (window.__chantSpeed).
+  const chant = { c: null, st: 'idle', t: 0, loops: 0, count: 0, saved: 0, timer: null };
+  const span = () => Math.max(0.5, (chant.c.end > 0 ? chant.c.end : chant.c.dur || 60) - (chant.c.start || 0));
+  const chantState = (why) => ({ id: chant.c ? chant.c.id : '', state: chant.st, count: chant.count, target: chant.c ? chant.c.target : 0,
+    per: chant.c ? chant.c.per : 1, loops: chant.loops, frac: chant.c ? Math.min(1, chant.t / span()) : 0, saved: chant.saved, why });
+  const chantSave = () => {
+    const n = chant.count - chant.saved;
+    if (n > 0) pending.push({ type: 'jaap', id: chant.c.id, n, at: chant.count, target: chant.c.target, date: new Date().toISOString().slice(0, 10) });
+    chant.saved = chant.count;
+  };
+  const chantStep = () => {
+    const c = chant.c;
+    chant.t += 0.2 * (window.__chantSpeed || 20);
+    while (chant.t >= span()) { chant.t -= span(); chant.loops += 1; }
+    const total = c.base - c.skip + Math.floor((chant.loops + chant.t / span()) * c.per);
+    if (total > chant.count) chant.count = Math.min(total, c.target);
+    if (chant.count >= c.target) { chant.st = 'done'; clearInterval(chant.timer); chantSave(); }
+    fire('chant', chantState());
+  };
   return {
     ready: () => JSON.stringify({ inApp: false, version: 'web', debug: true, demo: q.has('demo'), screen: q.get('screen') || undefined, sheet: q.get('sheet') || undefined }),
     sync: (j) => { window.__plan = JSON.parse(j); return JSON.stringify({ count: 1, exact: true, next: Date.now() + 3.6e6 }); },
-    takeActions: () => '[]',
+    takeActions: () => JSON.stringify(pending.splice(0)),
     alarmStatus: () => JSON.stringify({ notifications: true, exact: true, fullScreen: true, battery: q.has('battery'), mic: true, brand: 'samsung' }),
     requestAlarmPermissions() {},
     openSettings() {},
@@ -85,7 +105,22 @@ function mock() {
     hasPin: () => !!localStorage.getItem('mockpin'),
     haptic() {},
     buzz() {},
-    jaapMode(on) { window.__jaap = on; },
+    jaapMode(on, volKeys) { window.__jaap = on && volKeys !== false; },
+    pickAudio(id) { later('audioPicked', window.__pick || { id, ok: true, file: `${id}.mp3`, name: 'Sita Ram 108 times.mp3', dur: 540 }, 300); },
+    removeAudio(f) { window.__removed = f; },
+    chantPlay(j) {
+      const c = JSON.parse(j);
+      clearInterval(chant.timer);
+      c.per = Math.max(1, c.per || 1); c.base = Math.min(c.startCount || 0, c.target - 1); c.skip = c.base % c.per;
+      Object.assign(chant, { c, st: 'playing', loops: 0, count: c.base, saved: c.base });
+      chant.t = span() * (c.skip / c.per);
+      chant.timer = setInterval(chantStep, 200);
+      fire('chant', chantState());
+    },
+    chantPause() { if (chant.st !== 'playing') return; clearInterval(chant.timer); chant.st = 'paused'; fire('chant', chantState()); },
+    chantResume() { if (chant.st !== 'paused') return; chant.st = 'playing'; chant.timer = setInterval(chantStep, 200); fire('chant', chantState()); },
+    chantStop() { if (!chant.c || chant.st === 'idle') return; clearInterval(chant.timer); if (chant.st !== 'done') { chantSave(); chant.st = 'stopped'; fire('chant', chantState('user')); } chant.st = 'idle'; },
+    chantState: () => JSON.stringify(chant.c ? chantState() : { state: 'idle' }),
     shareImage(b64, text) { window.__shared = { b64, text }; return true; },
     openUrl(u) { console.log('open', u); return true; },
     exitApp() {},

@@ -34,6 +34,7 @@ export async function init(ctx) {
     }
   }
   snd.setVolume(S.dhyan.jaap.vol);
+  setTimeout(syncChant, 0); // a recording may still be playing from before
 }
 
 const G = () => st.G;
@@ -483,6 +484,138 @@ async function shareVerse(ref) {
 const allChants = () => [...D.chants, ...(S.dhyan.jaap.custom || [])];
 const chantById = (id) => allChants().find((c) => c.id === id);
 
+// ---- a singer's recording (the user's own file): the phone plays it and counts by itself ----
+let cs = { state: 'idle' }; // the chant player, as it last reported
+const recOf = (id) => (S.dhyan.jaap.audio || {})[id];
+const mmss = (sec) => {
+  const t = Math.max(0, Math.round(sec || 0));
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+};
+const csHere = () => !!(jp && cs.id === jp.c.id && (cs.state === 'playing' || cs.state === 'paused'));
+
+function guessPer(d) {
+  const c = chantById(d.id);
+  if (c && c.kind === 'paath') return 1;
+  const m = String(d.name || '').match(/\b(108|1008|54|27|21|11)\b/);
+  if (m) return Number(m[1]);
+  return d.dur >= 240 ? 108 : 1;
+}
+
+function playLabel() {
+  if (csHere() && cs.state === 'playing') return `${I.pause}<span>Pause</span>`;
+  if (csHere() && cs.state === 'paused') return `${I.play}<span>Resume</span>`;
+  return `${I.play}<span>${jp && jp.n > 0 && !jp.finished ? 'Play from ' + jp.n : 'Play'}</span>`;
+}
+
+function recPills() {
+  const rec = jp.rec;
+  return `${csHere() ? `<button class="pill" data-act="jp-stop">${I.stop} Stop</button>` : `<button class="pill" data-act="jp-reset">${I.reset} ${jp.paath ? 'Restart' : 'Reset'}</button>`}
+    <button class="pill" data-act="jp-count">${jp.target}${jp.paath ? ' paath' : ''} ▾</button>
+    <button class="pill ${rec ? 'on' : ''}" data-act="jp-rec">${I.music} ${rec ? 'Recording' : 'Add recording'}</button>`;
+}
+
+function startPlayer() {
+  const r = jp.rec;
+  if (!r) return;
+  if (jp.finished) {
+    jp.n = 0;
+    jp.i = 0;
+    jp.finished = false;
+    paintJaap();
+  }
+  N.chantPlay(JSON.stringify({ id: jp.c.id, file: r.file, per: r.per || 1, start: r.start || 0, end: r.end || 0, dur: r.dur,
+    target: jp.target, startCount: jp.n, title: jp.c.name }));
+}
+
+function openRecSheet(id) {
+  const c = chantById(id);
+  const r = recOf(id);
+  if (!c || !r) return;
+  const paath = c.kind === 'paath';
+  const max = Math.max(1, Math.floor(r.dur));
+  sheet(`<h2>${paath ? 'Your Chalisa recording' : 'Your recording'}</h2>
+    <div class="rec-file glass">${I.music}<div class="grow"><b>${esc(r.name)}</b><div class="faint small">${mmss(r.dur)} · stays on this phone</div></div></div>
+    <div class="field"><label>${paath ? 'How many full paath are in it?' : 'How many chants are in it?'}</label>
+      <div class="chips">${(paath ? [1, 2, 3, 7, 11] : [1, 11, 21, 27, 54, 108]).map((n) => `<button class="chip ${r.per === n ? 'on' : ''}" data-act="rec-per" data-v="${n}">${n}</button>`).join('')}</div>
+      <input class="input" style="margin-top:10px" type="number" min="1" max="100000" value="${r.per}" data-rec="per">
+      <div class="faint small" style="margin:8px 4px 0">${paath ? 'Usually 1: the singer sings it once and Aura repeats it for more paath.' : 'Pick 1 if the singer chants it once: Aura repeats it. Pick 108 for a “108 times” track.'}</div></div>
+    <div class="field"><label>Chanting starts at <b data-rec-label="start">${mmss(r.start)}</b></label>
+      <input type="range" min="0" max="${max}" step="0.5" value="${r.start || 0}" data-rec="start">
+      <button class="btn ghost sm" data-act="rec-listen" data-v="start">${I.play} Listen from here</button></div>
+    <div class="field"><label>Chanting ends at <b data-rec-label="end">${mmss(r.end || r.dur)}</b></label>
+      <input type="range" min="0" max="${max}" step="0.5" value="${r.end || max}" data-rec="end">
+      <button class="btn ghost sm" data-act="rec-listen" data-v="end">${I.play} Listen to the end</button></div>
+    <div class="faint small" style="margin:-4px 4px 14px">Move these if the track has music before or after the chanting, so the count stays right.</div>
+    <button class="btn block" data-act="rec-done">Done</button>
+    <div class="row" style="gap:10px;margin-top:10px"><button class="btn ghost grow" data-act="rec-change">Change file</button><button class="btn danger grow" data-act="rec-remove">Remove</button></div>`, { onClose: stopListen });
+  const sh = currentSheet();
+  if (sh) sh.el.dataset.rec = id;
+}
+
+let listenEl = null;
+let listenTimer = null;
+function stopListen() {
+  clearTimeout(listenTimer);
+  if (listenEl) { try { listenEl.pause(); } catch (e) { /* ignore */ } }
+  listenEl = null;
+}
+
+function listen(id, which) {
+  const r = recOf(id);
+  if (!r) return;
+  stopListen();
+  const a = new Audio(`/chants/${encodeURIComponent(r.file)}`);
+  listenEl = a;
+  const from = which === 'end' ? Math.max(0, (r.end || r.dur) - 6) : r.start || 0;
+  const go = () => { try { a.currentTime = from; } catch (e) { /* ignore */ } a.play().catch(() => toast('Couldn’t play the recording')); };
+  if (a.readyState >= 1) go(); else a.addEventListener('loadedmetadata', go, { once: true });
+  a.addEventListener('error', () => toast('Couldn’t play the recording'), { once: true });
+  listenTimer = setTimeout(stopListen, which === 'end' ? 6500 : 8000);
+}
+
+/** Catches up with the chant player, e.g. after the app was closed while it played. */
+function syncChant() {
+  let d = {};
+  try { d = JSON.parse(N.chantState() || '{}'); } catch (e) { d = {}; }
+  cs = d && d.state ? d : { state: 'idle' };
+  const active = cs.state === 'playing' || cs.state === 'paused';
+  if (active && (!jp || jp.c.id !== cs.id) && recOf(cs.id) && chantById(cs.id)) openJaap(cs.id);
+  else if (jp && jp.rec) applyChant(cs);
+}
+
+function applyChant(d) {
+  if (!jp || !jp.rec || d.id !== jp.c.id) return;
+  if (d.state === 'playing' || d.state === 'paused' || d.state === 'done' || d.state === 'stopped') {
+    const n = typeof d.count === 'number' ? d.count : jp.n;
+    const changed = n !== jp.n;
+    jp.n = n;
+    if (jp.paath) {
+      const P = D.chalisa;
+      const i = d.state === 'done' ? P.length - 1 : Math.min(P.length - 1, Math.floor((d.frac || 0) * P.length));
+      if (changed || i !== jp.i) {
+        jp.i = i;
+        updatePaath();
+      }
+    } else if (changed) {
+      S.dhyan.jaap.prog[jp.c.id] = d.state === 'done' ? 0 : jp.n;
+      persistSoon();
+      updateRing();
+    }
+  }
+  // The buttons change only when playing/paused/stopped changes (re-drawing them on every tick would eat taps).
+  const ui = csHere() ? cs.state : 'idle';
+  if (jp.ui !== ui) {
+    jp.ui = ui;
+    const btn = $('#jpplay');
+    if (btn) btn.innerHTML = playLabel();
+    const pills = $('#jppills');
+    if (pills) pills.innerHTML = `${jp.paath ? '' : `<span class="pill" id="jptoday"></span>`}${recPills()}`;
+  }
+  const today = $('#jptoday');
+  if (today) today.textContent = `Today ${(S.dhyan.jaap.log?.[dayKey()]?.[jp.c.id] || 0) + (csHere() ? Math.max(0, (d.count || 0) - (d.saved || 0)) : 0)}`;
+  if (d.state === 'done' && !jp.finished) finishJaap(true);
+}
+
 function logCount(id, n = 1) {
   const J = S.dhyan.jaap;
   const k = dayKey();
@@ -502,8 +635,9 @@ function openPicker() {
       const n = J.counts[c.id] || c.count;
       const p = J.prog[c.id] || 0;
       const what = c.kind === 'paath' ? `${n} paath` : `${n} times`;
+      const hasRec = !!recOf(c.id);
       return `<button class="chant-row" data-act="jp-open" data-v="${esc(c.id)}"><span class="chant-pic">${chantPic(c)}</span>
-        <span class="grow"><b class="deva">${esc(c.title)}</b><span class="faint small">${esc(c.name)} · ${what}${p && c.kind !== 'paath' ? ` · at ${p}` : ''}</span></span>
+        <span class="grow"><b class="deva">${esc(c.title)}</b><span class="faint small">${esc(c.name)} · ${what}${p && c.kind !== 'paath' ? ` · at ${p}` : ''}${hasRec ? ' · ♪ recording' : ''}</span></span>
         ${c === last ? '<span class="badge">Last</span>' : ''}</button>`;
     }).join('')}</div>
     <button class="btn ghost block" style="margin-top:14px" data-act="jp-custom">${I.plus} Add your own chant</button>`);
@@ -528,6 +662,8 @@ function openFocus(cls) {
 }
 
 export function closeFocus() {
+  if (csHere()) N.chantStop(); // leaving the jaap screen ends the session (locking the phone does not)
+  stopListen();
   const el = $('.focus');
   if (el) el.remove();
   document.body.classList.remove('focus-open');
@@ -546,13 +682,20 @@ function openJaap(id) {
   const J = S.dhyan.jaap;
   const target = J.counts[id] || c.count;
   const paath = c.kind === 'paath';
-  jp = { c, target, paath, n: paath ? 0 : J.prog[id] || 0, i: 0, before: 0, finished: false };
+  jp = { c, target, paath, n: paath ? 0 : J.prog[id] || 0, i: 0, before: 0, finished: false, rec: recOf(id) };
   if (!paath && jp.n >= target) jp.n = 0;
   J.last = id;
   st.persist();
-  N.jaapMode(true, !!J.volKeys);
-  if (J.drone) snd.drone(true);
+  if (jp.rec) {
+    // The singer chants; the screen may lock (the phone keeps playing and counting).
+    N.jaapMode(false, false);
+    if (cs.id === id && (cs.state === 'playing' || cs.state === 'paused')) jp.n = cs.count;
+  } else {
+    N.jaapMode(true, !!J.volKeys);
+    if (J.drone) snd.drone(true);
+  }
   paintJaap();
+  if (jp.rec) applyChant(cs);
 }
 
 function topBar(label) {
@@ -582,8 +725,9 @@ function jaapHtml() {
     <div class="ringbox"><svg id="ring" viewBox="0 0 352 352" aria-hidden="true"></svg><div class="disc">${c.img ? `<img src="img/dhyan/${c.img}.jpg" alt="">` : '<div class="om">ॐ</div>'}</div></div>
     <div class="jp-count glass"><b id="jpn">${jp.n}</b><span>/ ${jp.target}</span></div>
     ${long ? `<div class="jp-sub" id="jpsub">${jaapSub()}</div>` : ''}
-    <div class="pills"><span class="pill" id="jptoday">Today ${todayN}</span><button class="pill" data-act="jp-reset">${I.reset} Reset</button><button class="pill" data-act="jp-count">${jp.target} ▾</button></div>
-    <div class="jp-hint">Tap anywhere to count · volume buttons too</div>
+    ${jp.rec ? `<div class="play-row"><button class="play-big" id="jpplay" data-act="jp-play">${playLabel()}</button></div>` : ''}
+    <div class="pills" id="jppills"><span class="pill" id="jptoday">Today ${todayN}</span>${recPills()}</div>
+    <div class="jp-hint">${jp.rec ? 'Plays your recording and counts by itself, even with the screen locked' : 'Tap anywhere to count · volume buttons too'}</div>
     <div id="jpmood">${jp.n === 0 ? moodRow('jp-before', 'How do you feel before you begin? (optional)', jp.before) : ''}</div>`;
 }
 
@@ -667,7 +811,7 @@ function updateRing() {
 }
 
 function countOne() {
-  if (!jp || jp.finished) return;
+  if (!jp || jp.finished || jp.rec) return; // with a recording, the phone counts
   if (jp.paath) {
     nextStanza();
     return;
@@ -695,12 +839,14 @@ function countOne() {
   }
 }
 
-function finishJaap() {
+function finishJaap(fromPlayer = false) {
   jp.finished = true;
   S.dhyan.jaap.prog[jp.c.id] = 0;
   st.persist();
-  snd.bell(true);
-  N.buzz(160);
+  if (!fromPlayer) { // the chant player rings its own bell
+    snd.bell(true);
+    N.buzz(160);
+  }
   const box = $('.focus .focus-in');
   if (!box) return;
   const done = document.createElement('div');
@@ -721,8 +867,11 @@ function paathHtml() {
     <div class="pp-head"><span class="pp-pic">${chantPic(c)}</span><div><h1 class="jp-title deva sm">${esc(c.title)}</h1><div class="jp-sub" id="ppsub"></div></div></div>
     <div class="paath" id="paath">${P.map((p, k) => `<div class="st ${p.k}" data-k="${k}"><span class="num">${p.k === 'doha' ? 'दोहा' : k - 1}</span><div class="deva">${lines(p.t)}</div></div>`).join('')}</div>
     <div class="pp-foot"><span class="bar"><i id="ppbar"></i></span>
-      <div class="pills"><button class="pill" data-act="jp-prev">${I.back} Back</button><button class="pill" data-act="jp-reset">${I.reset} Restart</button><button class="pill" data-act="jp-count">${jp.target} paath ▾</button></div>
-      <div class="jp-hint">Tap anywhere for the next line · volume buttons too</div></div>`;
+      ${jp.rec ? `<div class="play-row"><button class="play-big" id="jpplay" data-act="jp-play">${playLabel()}</button></div>
+      <div class="pills" id="jppills">${recPills()}</div>
+      <div class="jp-hint">Your recording plays and the lines follow the singer</div>`
+    : `<div class="pills"><button class="pill" data-act="jp-prev">${I.back} Back</button><button class="pill" data-act="jp-reset">${I.reset} Restart</button><button class="pill" data-act="jp-count">${jp.target} paath ▾</button><button class="pill" data-act="jp-rec">${I.music} Add recording</button></div>
+      <div class="jp-hint">Tap anywhere for the next line · volume buttons too</div>`}</div>`;
 }
 
 function updatePaath(scroll = true) {
@@ -781,6 +930,7 @@ function openCountPicker() {
 
 function setCount(n) {
   if (!jp || !(n >= 1)) return;
+  if (csHere()) { toast('Stop the recording first to change the number'); return; }
   jp.target = Math.min(100000, Math.round(n));
   S.dhyan.jaap.counts[jp.c.id] = jp.target;
   if (!jp.paath && jp.n >= jp.target) jp.n = 0;
@@ -793,8 +943,12 @@ function setCount(n) {
 function openMenu() {
   const J = S.dhyan.jaap;
   const custom = jp && (J.custom || []).some((c) => c.id === jp.c.id);
+  const rec = jp && jp.rec;
   sheet(`<h2>Sound and options</h2>
-    <div class="between field"><div><b>Tanpura</b><div class="faint small">A soft drone in the background</div></div>${sw('jp-drone', J.drone)}</div>
+    ${jp ? `<div class="rec-file glass">${I.music}<div class="grow"><b>${rec ? esc(rec.name) : 'A singer’s recording'}</b>
+      <div class="faint small">${rec ? `${mmss(rec.dur)} · chants by itself, even with the screen locked` : 'Add a song file from your phone, and the jaap plays and counts by itself'}</div></div>
+      <button class="btn sm ${rec ? 'ghost' : ''}" data-act="jp-rec">${rec ? 'Settings' : 'Add'}</button></div>` : ''}
+    <div class="between field"><div><b>Tanpura</b><div class="faint small">A soft drone when you count by tapping</div></div>${sw('jp-drone', J.drone)}</div>
     <div class="field"><label>Sound on each count</label>${seg('jp-bead', [['melody', 'Melody'], ['bell', 'Bell'], ['tick', 'Tick'], ['off', 'Off']], J.bead)}</div>
     <div class="field"><label>Volume</label><input type="range" min="0" max="100" step="5" value="${Math.round(J.vol * 100)}" data-jp="vol"></div>
     <div class="between field"><div><b>Count with volume buttons</b><div class="faint small">Either button adds one</div></div>${sw('jp-volkeys', J.volKeys)}</div>
@@ -1078,6 +1232,56 @@ export function act(name, el) {
       paintJaap();
       return true;
     case 'jp-count': openCountPicker(); return true;
+    case 'jp-play':
+      if (!jp || !jp.rec) return true;
+      if (csHere() && cs.state === 'playing') N.chantPause();
+      else if (csHere() && cs.state === 'paused') N.chantResume();
+      else startPlayer();
+      return true;
+    case 'jp-stop': N.chantStop(); return true;
+    case 'jp-rec':
+      if (!jp) return true;
+      if (jp.rec) { currentSheet()?.close(true); openRecSheet(jp.c.id); } else N.pickAudio(jp.c.id);
+      return true;
+    case 'rec-per': {
+      const id = currentSheet()?.el.dataset.rec;
+      const r = recOf(id);
+      if (!r) return true;
+      r.per = Number(v);
+      st.persist();
+      currentSheet().el.querySelectorAll('[data-act="rec-per"]').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+      const box = currentSheet().el.querySelector('[data-rec="per"]');
+      if (box) box.value = v;
+      return true;
+    }
+    case 'rec-listen': listen(currentSheet()?.el.dataset.rec, v); return true;
+    case 'rec-done':
+      stopListen();
+      currentSheet()?.close();
+      if (jp && jp.rec) paintJaap();
+      return true;
+    case 'rec-change': {
+      const id = currentSheet()?.el.dataset.rec;
+      stopListen();
+      currentSheet()?.close(true);
+      if (id) N.pickAudio(id);
+      return true;
+    }
+    case 'rec-remove': {
+      const id = currentSheet()?.el.dataset.rec;
+      const r = recOf(id);
+      if (!r) return true;
+      if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = 'Tap again to remove'; return true; }
+      if (cs.id === id && (cs.state === 'playing' || cs.state === 'paused')) N.chantStop();
+      stopListen();
+      N.removeAudio(r.file);
+      delete S.dhyan.jaap.audio[id];
+      st.persist();
+      currentSheet()?.close(true);
+      if (jp && jp.c.id === id) { jp.rec = null; N.jaapMode(true, !!J.volKeys); if (J.drone) snd.drone(true); paintJaap(); }
+      toast('Recording removed');
+      return true;
+    }
     case 'jp-setcount': setCount(v === 'custom' ? Number($('[data-jp="count"]')?.value) : Number(v)); return true;
     case 'jp-menu': openMenu(); return true;
     case 'jp-drone': J.drone = el.checked; st.persist(); if (jp) snd.drone(J.drone); return true;
@@ -1181,6 +1385,37 @@ function onFocusTap(e) {
 
 on('openfail', (d) => toast(d.what === 'share' ? 'Couldn’t open sharing' : 'Couldn’t open YouTube'));
 
+on('audioPicked', (d) => {
+  if (!d || !d.ok) {
+    if (d && !d.cancelled) toast('That file couldn’t be used. Pick a song file such as mp3 or m4a.');
+    return;
+  }
+  const J = S.dhyan.jaap;
+  J.audio = J.audio || {};
+  const old = J.audio[d.id];
+  J.audio[d.id] = { file: d.file, name: d.name || 'Recording', dur: d.dur || 0, per: guessPer(d), start: 0, end: 0 };
+  if (old && old.file !== d.file) N.removeAudio(old.file);
+  st.persist();
+  if (jp && jp.c.id === d.id) {
+    jp.rec = J.audio[d.id];
+    snd.drone(false);
+    N.jaapMode(false, false);
+    paintJaap();
+  }
+  openRecSheet(d.id);
+});
+
+on('chant', (d) => {
+  cs = d || { state: 'idle' };
+  if (cs.state === 'done' || cs.state === 'stopped') {
+    st.takeActions(); // the counted chants go into today's and all-time totals
+    if (cs.why === 'missing') toast('The recording is missing. Please add it again.');
+    if (cs.why === 'unplayable' || cs.why === 'error') toast('This recording couldn’t be played. Try another file.');
+  }
+  if (jp && jp.rec && cs.id === jp.c.id) applyChant(cs);
+  else if (cs.state === 'done' || cs.state === 'stopped') app.render();
+});
+
 on('vol', () => {
   if (jp && S.dhyan.jaap.volKeys) countOne();
 });
@@ -1199,6 +1434,22 @@ on('speech', (d) => {
 
 document.addEventListener('input', (e) => {
   const el = e.target;
+  if (el.matches('[data-rec]')) {
+    const id = currentSheet()?.el.dataset.rec;
+    const r = recOf(id);
+    if (!r) return;
+    const k = el.dataset.rec;
+    const v = Number(el.value);
+    if (k === 'per' && v >= 1) {
+      r.per = Math.min(100000, Math.round(v));
+      currentSheet().el.querySelectorAll('[data-act="rec-per"]').forEach((b) => b.classList.toggle('on', Number(b.dataset.v) === r.per));
+    }
+    if (k === 'start') r.start = Math.min(v, Math.max(0, (r.end || r.dur) - 1));
+    if (k === 'end') r.end = v >= Math.floor(r.dur) ? 0 : Math.max(v, (r.start || 0) + 1);
+    const label = currentSheet().el.querySelector(`[data-rec-label="${k}"]`);
+    if (label) label.textContent = mmss(k === 'start' ? r.start : r.end || r.dur);
+    persistSoon();
+  }
   if (el.matches('[data-mann="note"]') && mann) mann.note = el.value;
   if (el.matches('[data-jp="vol"]')) {
     S.dhyan.jaap.vol = Number(el.value) / 100;
@@ -1231,8 +1482,9 @@ export function onPause() {
 }
 
 export function onResume() {
-  if (jp || (br && br.running)) snd.resume();
-  if (jp) N.jaapMode(true, !!S.dhyan.jaap.volKeys);
+  if ((jp && !jp.rec) || (br && br.running)) snd.resume();
+  if (jp && !jp.rec) N.jaapMode(true, !!S.dhyan.jaap.volKeys);
+  syncChant();
 }
 
 /** For the test build's screenshots: open a screen by name. */

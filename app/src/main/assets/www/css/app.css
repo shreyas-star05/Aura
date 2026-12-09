@@ -478,3 +478,14 @@ body.lite .disc .om { animation: none; }
 .ring .shlok { margin: 14px 0 0; padding: 18px 16px; text-align: left; }
 .ring .shlok .sa { font-size: 18px; margin: 10px 0; }
 .ring .shlok .en { font-size: 15.5px; }
+
+/* jaap with a singer's recording */
+.play-row { margin-top: 12px; display: flex; justify-content: center; }
+.play-big { display: inline-flex; align-items: center; gap: 10px; padding: 12px 30px; border-radius: 999px; background: var(--grad); color: #2a1606;
+  font-weight: 600; font-size: 17px; box-shadow: 0 10px 30px rgba(255, 160, 70, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+.play-big svg { width: 20px; height: 20px; }
+.pill.on { border-color: rgba(255, 210, 140, 0.55); color: #ffe1a6; }
+.rec-file { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 18px; margin-bottom: 16px; }
+.rec-file > svg { width: 22px; height: 22px; color: #ffd27a; flex: none; }
+.rec-file b { display: block; word-break: break-word; }
+.sheet input[type="range"] { width: 100%; margin: 6px 0 10px; }

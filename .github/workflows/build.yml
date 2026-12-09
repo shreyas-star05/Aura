@@ -2,7 +2,7 @@ name: Build Aura
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, next ]
   workflow_dispatch:
 
 permissions:
@@ -64,6 +64,7 @@ jobs:
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-results-build
 
       - name: Publish as a release (easy phone download)
+        if: github.ref == 'refs/heads/main' # the "next" branch is built and tested, not released
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}

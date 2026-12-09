@@ -17,6 +17,7 @@ export const I = {
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
   play: svg('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>'),
   stop: svg('<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/>'),
+  pause: svg('<rect x="6.6" y="5.5" width="3.6" height="13" rx="1.2" fill="currentColor"/><rect x="13.8" y="5.5" width="3.6" height="13" rx="1.2" fill="currentColor"/>'),
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="2.6"'),
   trash: svg('<path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l1 12.5h9l1-12.5"/>'),
   edit: svg('<path d="M4 20l1-4.5L15.5 5a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.5 19z"/>'),

@@ -74,6 +74,12 @@
             android:theme="@style/Theme.Aura.Ring"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboard|keyboardHidden" />
 
+        <!-- Jaap with a singer's recording keeps playing and counting with the screen locked -->
+        <service
+            android:name=".ChantService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <service
             android:name=".RingService"
             android:directBootAware="true"

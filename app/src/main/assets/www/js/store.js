@@ -14,7 +14,7 @@ export const S = { lines: [], recs: [], alarms: [], settings: { ...DEF_SETTINGS 
 export function defDhyan() {
   return {
     gita: { started: false, from: 1, pos: 0, goal: 3, roman: true, fav: [], log: {}, rounds: 0 },
-    jaap: { last: '', counts: {}, prog: {}, totals: {}, days: {}, drone: true, bead: 'melody', vol: 0.8, volKeys: true, custom: [] },
+    jaap: { last: '', counts: {}, prog: {}, totals: {}, days: {}, drone: true, bead: 'melody', vol: 0.8, volKeys: true, custom: [], audio: {} },
     mann: [],
     breathe: { pattern: 'calm', min: 3, drone: false },
   };
@@ -233,6 +233,19 @@ export function removeLine(l) {
 }
 
 /** Things that happened while the app was closed: alarms done, one-time alarms used up, snoozes. */
+/** Chants counted by the phone's chant player (a singer's recording) while the app wasn't looking. */
+function addJaap(x) {
+  const J = S.dhyan.jaap;
+  const n = Math.max(0, Math.round(Number(x.n) || 0));
+  const k = x.date || dayKey();
+  J.log = J.log || {};
+  J.log[k] = J.log[k] || {};
+  J.log[k][x.id] = (J.log[k][x.id] || 0) + n;
+  J.totals[x.id] = (J.totals[x.id] || 0) + n;
+  const at = Number(x.at) || 0;
+  J.prog[x.id] = at >= Number(x.target) ? 0 : at;
+}
+
 export function takeActions() {
   let list = [];
   try { list = JSON.parse(N.takeActions() || '[]'); } catch (e) { list = []; }
@@ -242,6 +255,7 @@ export function takeActions() {
     if (x.type === 'once') { const a = S.alarms.find((y) => y.id === x.id); if (a) a.on = false; }
     if (x.type === 'snooze') notes.push('Snoozed');
     if (x.type === 'gita' && x.ref) markVerseRead(x.ref, x.date);
+    if (x.type === 'jaap' && x.id) addJaap(x);
   }
   if (list.length) persist();
   return { count: list.length, notes };
