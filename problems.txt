@@ -1,0 +1,1 @@
+emulator stopped responding before: screens
