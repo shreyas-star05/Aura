@@ -76,7 +76,17 @@ jobs:
   emulator:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: api34-guestgpu
+            api: 34
+            gpu: guest
+          - name: api33-swiftshader
+            api: 33
+            gpu: swiftshader_indirect
     steps:
       - uses: actions/checkout@v4
 
@@ -94,7 +104,7 @@ jobs:
       - name: Tap through Aura on an Android 14 emulator, make an AI-voice line and ring a real alarm
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
@@ -102,7 +112,7 @@ jobs:
           disk-size: 8G
           cores: 3
           disable-animations: true
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-options: -no-snapshot-save -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim
           script: bash ci/emulator-check.sh
 
       - name: Save screenshots to the ci-results-emulator branch
@@ -110,10 +120,10 @@ jobs:
         run: |
           mkdir -p ci-out
           cd ci-out
-          echo "run ${{ github.run_number }}, commit ${{ github.sha }}, job status ${{ job.status }}" > RUN.txt
+          echo "run ${{ github.run_number }}, ${{ matrix.name }}, commit ${{ github.sha }}, job status ${{ job.status }}" > RUN.txt
           git init -q -b ci-results-emulator
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add -A
           git commit -qm "Emulator output for ${{ github.sha }}"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-results-emulator
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-results-emulator:ci-results-${{ matrix.name }}
