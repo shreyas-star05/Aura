@@ -77,13 +77,16 @@ need "alarm test"
 # My voice: "Smooth my voice" on a bundled 12.7 s phone-like recording (quiet and loud sentences, hiss, hum
 # and silence at both ends): decoded, cleaned up and re-encoded on the phone, then turned off again.
 go --ez test_polish true; sleep 3
-for i in $(seq 1 20); do sleep 2; alive || break; if logs | grep -q "POLISH_TEST_OFF"; then break; fi; done
+for i in $(seq 1 60); do sleep 2; alive || break; if logs | grep -q "POLISH_LONG"; then break; fi; done
 need "polish test"
 grep -E "POLISH_TEST|voice polish" "$OUT/logcat-full.txt" > "$OUT/polish.txt" || true
 if grep -q "POLISH_TEST ok=true smooth=true" "$OUT/polish.txt"; then
   echo "voice smoothed on the phone: yes ($(grep -o 'before=[0-9]* after=[0-9]* ms=[0-9]*' "$OUT/polish.txt" | head -1))" >> "$OUT/checks.txt"
 else problem "voice smoothing did not work on the phone"; fi
 grep -q "POLISH_TEST_OFF ok=true smooth=false" "$OUT/polish.txt" && echo "smoothing off puts back the recording as made: yes" >> "$OUT/checks.txt" || problem "turning smoothing off did not put the recording back"
+if grep -q "POLISH_LONG ok=true" "$OUT/polish.txt"; then
+  echo "a 1-minute recording smoothed in: $(grep -o 'POLISH_LONG ok=true in=[0-9]* ms=[0-9]*' "$OUT/polish.txt" | grep -o 'ms=[0-9]*') ($(grep 'voice polished' "$OUT/polish.txt" | tail -1 | grep -o '(read.*)'))" >> "$OUT/checks.txt"
+else problem "the 1-minute recording was not smoothed"; fi
 
 # A real alarm in 25 s, app in the background, screen off. Stop by speaking: there is no
 # microphone here, so the ringing screen should switch to typing by itself.

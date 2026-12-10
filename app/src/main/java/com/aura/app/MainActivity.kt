@@ -186,6 +186,15 @@ class MainActivity : ComponentActivity() {
                         "ms=${System.currentTimeMillis() - t0} bytes=${f.length()} raw=${Store.recRaw(this, id).exists()}")
                     val off = polishNow(id, false)
                     Log.i(TAG, "POLISH_TEST_OFF ok=${off.optBoolean("ok")} smooth=${off.optBoolean("smooth")} after=${durationMs(f)}")
+                    // A minute-long one, to see how long smoothing takes.
+                    val long = "t_polish60"
+                    Store.recRaw(this, long).delete()
+                    assets.open("ci/test-voice-60.m4a").use { inp -> Store.recFile(this, long).outputStream().use { inp.copyTo(it) } }
+                    val t1 = System.currentTimeMillis()
+                    val lo = polishNow(long, true)
+                    Log.i(TAG, "POLISH_LONG ok=${lo.optBoolean("ok")} in=${durationMs(Store.recRaw(this, long))} ms=${System.currentTimeMillis() - t1}")
+                    Store.recFile(this, long).delete()
+                    Store.recRaw(this, long).delete()
                 } catch (e: Exception) {
                     Log.w(TAG, "POLISH_TEST failed", e)
                 }
