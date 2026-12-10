@@ -36,6 +36,14 @@ NPS = {
     "nps_dawn": "https://www.nps.gov/nps-audiovideo/legacy/mp3/nri/avElement/nri-DawnchorusinAmphitheater.mp3",
     "nps_thunder": "https://www.nps.gov/nps-audiovideo/legacy/mp3/nri/avElement/nri-Thunder.mp3",
 }
+QUERIES2 = {
+    "ocean": ["Golven zee", "Branding", "zee golven strand", "Meeresrauschen", "Brandung", "waves crashing beach", "seashore ambience", "surf ambience"],
+    "stream": ["Beek", "Kabbelend water", "Waterval", "Bachlauf", "Bach Wasser", "babbling brook", "mountain stream", "river ambience"],
+    "wind": ["Wind in de bomen", "Ritselende bladeren", "Blätterrauschen", "rustling leaves", "wind in trees", "breeze leaves"],
+    "rain": ["Regen", "Regen auf", "monsoon rain", "rain India", "rain on leaves"],
+    "birds": ["Bos vogels", "Waldgeräusche", "forest ambience morning", "jungle ambience"],
+    "night": ["Krekels", "night ambience India", "frogs crickets night"],
+}
 QUERIES = {
     "rain": ["rain ambience", "rain sound", "light rain", "rain on roof", "heavy rain", "rain recording"],
     "thunder": ["thunderstorm", "thunder rain"],
@@ -54,9 +62,9 @@ def clean(s):
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", s or ""))).strip()
 
 
-def phase1():
+def phase1(queries=None, skip_titles=(), nps=True):
     cands = []
-    for cid, url in NPS.items():
+    for cid, url in (NPS.items() if nps else []):
         try:
             p = f"{OUT}/src/{cid}.mp3"
             open(p, "wb").write(get(url))
@@ -65,8 +73,8 @@ def phase1():
                           "artist": "NPS", **info, "bytes": os.path.getsize(p)})
         except Exception as e:
             print("NPS failed", cid, e)
-    seen = set()
-    for cat, qs in QUERIES.items():
+    seen = set(skip_titles)
+    for cat, qs in (queries or QUERIES).items():
         found = []
         for q in qs:
             api = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode({
@@ -90,8 +98,8 @@ def phase1():
                               "artist": clean(md.get("Artist", {}).get("value", ""))[:120],
                               "desc": clean(md.get("ImageDescription", {}).get("value", ""))[:300], "bytes": ii.get("size", 0)})
         found.sort(key=lambda x: -x["bytes"])
-        for i, f in enumerate(found[:10]):
-            f["id"] = f"{cat}_{i:02d}"
+        for i, f in enumerate(found[:12]):
+            f["id"] = f"{cat}_{i:02d}" if queries is None else f"{cat}_b{i:02d}"
             ext = os.path.splitext(f["url"])[1].lower() or ".bin"
             p = f"{OUT}/src/{f['id']}{ext}"
             try:
@@ -133,5 +141,7 @@ def phase2(spec):
 
 if os.path.exists("tools/sound_cuts.json"):
     phase2(json.load(open("tools/sound_cuts.json")))
+elif os.path.exists("tools/seen_titles.json"):
+    phase1(QUERIES2, json.load(open("tools/seen_titles.json")), nps=False)
 else:
     phase1()
