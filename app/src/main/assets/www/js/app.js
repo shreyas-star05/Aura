@@ -59,7 +59,7 @@ async function start() {
   if (boot.sheet) openNamed(boot.sheet);
 }
 
-const DHYAN_NAMES = ['gita', 'mann', 'verse', 'jaap', 'chants', 'breathe', 'share'];
+const DHYAN_NAMES = ['gita', 'mann', 'verse', 'jaap', 'chants', 'breathe', 'share', 'sounds'];
 
 function openNamed(name) {
   if (DHYAN_NAMES.includes(String(name).split(':')[0])) {

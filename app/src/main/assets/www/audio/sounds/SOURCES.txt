@@ -1,0 +1,50 @@
+Soothing sounds — where each recording comes from
+
+Each file is an 80-second stretch of the recording below, made to loop seamlessly (the end blended into
+the start), levelled to about -20 LUFS, and for Thunderstorm and Forest the loudest moments softened.
+Adapted recordings keep the licence of the original (CC BY-SA ones are shared under CC BY-SA).
+
+rain.ogg
+  Falling Rain SFX 1 2016-11-19.oga
+  by valvalion
+  licence: CC BY 3.0
+  from https://commons.wikimedia.org/wiki/File:Falling_Rain_SFX_1_2016-11-19.oga
+  part used: 40s to 126s
+
+thunder.ogg
+  Thunderstorm after hot summer day 17 minutes 03 of 04.ogg
+  by stephan
+  licence: Public domain
+  from https://commons.wikimedia.org/wiki/File:Thunderstorm_after_hot_summer_day_17_minutes_03_of_04.ogg
+  part used: 140s to 226s
+
+ocean.ogg
+  De branding aan het strand - SoundCloud - Beeld en Geluid.ogg
+  by Beeld en Geluid
+  licence: CC BY-SA 3.0
+  from https://commons.wikimedia.org/wiki/File:De_branding_aan_het_strand_-_SoundCloud_-_Beeld_en_Geluid.ogg
+  part used: 20s to 106s
+
+stream.ogg
+  Middelgrote waterval of een snel stromende beek - SoundCloud - Beeld en Geluid.ogg
+  by Beeld en Geluid
+  licence: CC BY-SA 3.0
+  from https://commons.wikimedia.org/wiki/File:Middelgrote_waterval_of_een_snel_stromende_beek_-_SoundCloud_-_Beeld_en_Geluid.ogg
+  part used: 160s to 246s
+
+forest.ogg
+  Bos met vogels - SoundCloud - Beeld en Geluid.ogg
+  by Beeld en Geluid
+  licence: CC BY-SA 3.0
+  from https://commons.wikimedia.org/wiki/File:Bos_met_vogels_-_SoundCloud_-_Beeld_en_Geluid.ogg
+  part used: 40s to 126s
+
+night.ogg
+  Krekels en kikkers - SoundCloud - Beeld en Geluid.ogg
+  by Beeld en Geluid
+  licence: CC BY-SA 3.0
+  from https://commons.wikimedia.org/wiki/File:Krekels_en_kikkers_-_SoundCloud_-_Beeld_en_Geluid.ogg
+  part used: 110s to 196s
+
+Wind, white / pink / brown noise and Breathing waves are made live in the app (SoundMixer.kt), no recordings.
+Tanpura is the app's own drone (tools/sound/make_tanpura.py).

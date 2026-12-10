@@ -109,6 +109,7 @@ class MainActivity : ComponentActivity() {
         }
         Web.setup(this, web, Bridge(), "AuraNative", chants = true)
         ChantService.listener = { type, json -> emit(type, json) }
+        SoundService.listener = { type, json -> emit(type, json) }
         readLaunch(intent)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -147,6 +148,11 @@ class MainActivity : ComponentActivity() {
         ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
     private fun readLaunch(i: Intent?) {
+        // Tapping the sounds notification opens the Sounds screen.
+        if (i?.getStringExtra("go") == "sounds") {
+            launch.put("sheet", "sounds")
+            i.removeExtra("go")
+        }
         if (i == null || !BuildConfig.DEBUG) return
         // Test build only: sample data, screens and a real alarm for the automatic emulator check.
         if (i.getBooleanExtra("demo", false)) launch.put("demo", true)
@@ -170,6 +176,13 @@ class MainActivity : ComponentActivity() {
                     JSONObject().put("id", "test").put("file", file).put("per", 1).put("target", 3).put("title", "Test chant").toString(),
                 )
             }, 1500)
+        }
+        // Soothing sounds with the screen off (test build only): rain, brown noise and wind; timer in minutes (0: none).
+        val sm = i.getIntExtra("test_sounds_min", -1)
+        if (sm >= 0) {
+            main.postDelayed({
+                SoundService.set(this, """{"layers":[{"id":"rain","vol":0.8},{"id":"brown","vol":0.6},{"id":"wind","vol":0.5}],"timer":$sm,"resetTimer":true}""")
+            }, 500)
         }
         // "Smooth my voice" on a bundled phone-like recording (test build only).
         if (i.getBooleanExtra("test_polish", false)) {
@@ -251,6 +264,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         if (current?.get() === this) current = null
         ChantService.listener = null
+        SoundService.listener = null
         try {
             mic.stop()
             recorder.cancel()
@@ -778,6 +792,22 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun chantState(): String = ChantService.state()
+
+        /** Soothing sounds: {layers:[{id, vol}], timer: minutes (0 = until stopped), resetTimer}. */
+        @JavascriptInterface
+        fun soundsSet(cfg: String) = runOnUiThread { SoundService.set(this@MainActivity, cfg) }
+
+        @JavascriptInterface
+        fun soundsPause() = runOnUiThread { SoundService.current?.pauseSounds() }
+
+        @JavascriptInterface
+        fun soundsResume() = runOnUiThread { SoundService.current?.resumeSounds() }
+
+        @JavascriptInterface
+        fun soundsStop() = runOnUiThread { SoundService.current?.stopSounds("user") }
+
+        @JavascriptInterface
+        fun soundsState(): String = SoundService.state()
 
         @JavascriptInterface
         fun exitApp() = runOnUiThread { moveTaskToBack(true) }

@@ -4,6 +4,7 @@ import { N, on } from './native.js';
 import * as st from './store.js';
 import { $, esc, I, toast, sheet, currentSheet, dayKey, face } from './ui.js';
 import * as snd from './sound.js';
+import * as sounds from './sounds.js';
 
 const S = st.S;
 let D = null; // data/dhyan.json: chants, Hanuman Chalisa, moods, breathing patterns
@@ -21,6 +22,7 @@ const PHASE = { in: 'Breathe in', hold: 'Hold', out: 'Breathe out' };
 
 export async function init(ctx) {
   app = ctx;
+  sounds.init(ctx);
   try {
     D = await (await fetch('data/dhyan.json')).json();
   } catch (e) {
@@ -60,6 +62,7 @@ function shortDate(d) {
 export function html() {
   if (view === 'gita') return gitaHtml();
   if (view === 'mann') return mannHtml();
+  if (view === 'sounds') return sounds.html();
   return homeHtml();
 }
 
@@ -74,7 +77,7 @@ function homeHtml() {
     <h1>Dhyan <span class="deva soft">ध्यान</span></h1></div>${streak ? streakChip(streak) : ''}</div>`;
   h += thoughtHtml();
   h += nudgeHtml();
-  h += `<div class="tiles">${gitaTile()}${jaapTile()}${mannTile()}${breatheTile()}</div>`;
+  h += `<div class="tiles">${gitaTile()}${jaapTile()}${mannTile()}${breatheTile()}${sounds.tile()}</div>`;
   h += weekHtml();
   return h;
 }
@@ -1147,6 +1150,7 @@ function stopMannMic() {
 
 /** Handles Dhyan's buttons. Returns true if it was one of ours. */
 export function act(name, el) {
+  if (name.startsWith('sn-')) return sounds.act(name, el);
   const v = el.dataset.v;
   const g = S.dhyan.gita;
   const J = S.dhyan.jaap;
@@ -1490,7 +1494,7 @@ export function onResume() {
 /** For the test build's screenshots: open a screen by name. */
 export function openNamed(name) {
   const [what, arg] = String(name).split(':');
-  if (what === 'gita' || what === 'mann') { view = what; app.render(false); }
+  if (what === 'gita' || what === 'mann' || what === 'sounds') { view = what; app.render(false); }
   if (what === 'verse' && G()) openVerse(Number(arg || 0));
   if (what === 'jaap') openJaap(arg || 'sitaram');
   if (what === 'chants') openPicker();

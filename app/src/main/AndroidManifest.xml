@@ -80,6 +80,12 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
+        <!-- Soothing sounds keep playing (with a sleep timer) when the screen is locked -->
+        <service
+            android:name=".SoundService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <service
             android:name=".RingService"
             android:directBootAware="true"

@@ -128,6 +128,20 @@ function mock() {
     chantResume() { if (chant.st !== 'paused') return; chant.st = 'playing'; chant.timer = setInterval(chantStep, 200); fire('chant', chantState()); },
     chantStop() { if (!chant.c || chant.st === 'idle') return; clearInterval(chant.timer); if (chant.st !== 'done') { chantSave(); chant.st = 'stopped'; fire('chant', chantState('user')); } chant.st = 'idle'; },
     chantState: () => JSON.stringify(chant.c ? chantState() : { state: 'idle' }),
+    // Soothing sounds: a stand-in that keeps the state the phone would report.
+    soundsSet(j) {
+      const c = JSON.parse(j);
+      window.__soundsCfg = c;
+      const snd = window.__snd || (window.__snd = { state: 'stopped', layers: [], timer: 0 });
+      if (snd.state === 'stopped' || c.resetTimer || c.timer !== snd.timer) snd.endsAt = c.timer ? Date.now() + c.timer * 60000 : 0;
+      Object.assign(snd, { state: 'playing', layers: c.layers.slice(0, 3), timer: c.timer, loading: [] });
+      if (!snd.endsAt) delete snd.endsAt;
+      later('sounds', { ...snd, left: snd.endsAt ? snd.endsAt - Date.now() : undefined }, 60);
+    },
+    soundsPause() { const snd = window.__snd; if (snd && snd.state === 'playing') { snd.state = 'paused'; snd.left = snd.endsAt ? snd.endsAt - Date.now() : undefined; later('sounds', { ...snd }, 60); } },
+    soundsResume() { const snd = window.__snd; if (snd && snd.state === 'paused') { snd.state = 'playing'; if (snd.left) snd.endsAt = Date.now() + snd.left; later('sounds', { ...snd }, 60); } },
+    soundsStop() { const snd = window.__snd; if (snd && snd.state !== 'stopped') { snd.state = 'stopped'; snd.layers = []; delete snd.endsAt; later('sounds', { ...snd, why: 'user' }, 60); } },
+    soundsState() { return JSON.stringify(window.__snd || { state: 'stopped', layers: [] }); },
     shareImage(b64, text) { window.__shared = { b64, text }; return true; },
     openUrl(u) { console.log('open', u); return true; },
     exitApp() {},

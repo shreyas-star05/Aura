@@ -2,5 +2,6 @@
 <resources>
     <string name="channel_ring">Wake-up alarms</string>
     <string name="channel_chant">Jaap</string>
+    <string name="channel_sounds">Sounds</string>
     <string name="channel_ring_desc">Shows the ringing screen when an Aura alarm goes off</string>
 </resources>

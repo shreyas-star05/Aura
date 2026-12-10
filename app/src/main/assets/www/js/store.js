@@ -17,6 +17,7 @@ export function defDhyan() {
     jaap: { last: '', counts: {}, prog: {}, totals: {}, days: {}, drone: true, bead: 'melody', vol: 0.8, volKeys: true, custom: [], audio: {} },
     mann: [],
     breathe: { pattern: 'calm', min: 3, drone: false },
+    sounds: { mix: [], timer: 30, vols: {} },
   };
 }
 

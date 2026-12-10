@@ -59,6 +59,8 @@ go --es sheet mann; shot 09e-mann 5
 A shell input keyevent KEYCODE_BACK; sleep 1
 go --es sheet breathe; shot 09f-breathe 4
 A shell input keyevent KEYCODE_BACK; sleep 1
+go --es sheet sounds; shot 09g-sounds 4
+A shell input keyevent KEYCODE_BACK; sleep 1
 go --es screen today; sleep 2
 need "after dhyan"
 # Jaap with a recording: the phone plays it and counts by itself to 3, with the screen off.
@@ -88,9 +90,23 @@ if grep -q "POLISH_LONG ok=true" "$OUT/polish.txt"; then
   echo "a 1-minute recording smoothed in: $(grep -o 'POLISH_LONG ok=true in=[0-9]* ms=[0-9]*' "$OUT/polish.txt" | grep -o 'ms=[0-9]*') ($(grep 'voice polished' "$OUT/polish.txt" | tail -1 | grep -o '(read.*)'))" >> "$OUT/checks.txt"
 else problem "the 1-minute recording was not smoothed"; fi
 
+# Soothing sounds with the screen off: rain (a recording), brown noise and wind (made live) on a 1-minute
+# sleep timer. They should keep playing with the screen off, then fade and stop by themselves.
+go --ei test_sounds_min 1 --es screen today; sleep 5
+A shell dumpsys notification --noredact | grep -c "aura_sounds_v1" > "$OUT/sounds-notif.txt" 2>/dev/null || true
+A shell input keyevent KEYCODE_SLEEP
+for i in $(seq 1 30); do sleep 4; alive || break; if logs | grep -q "sounds stopped (timer)"; then break; fi; done
+A shell input keyevent KEYCODE_WAKEUP; A shell wm dismiss-keyguard; sleep 2
+need "sounds test"
+grep -E "sounds" "$OUT/logcat-full.txt" | grep -E " Aura " > "$OUT/sounds.txt" || true
+if grep -q "sounds playing 10 s" "$OUT/sounds.txt" && grep -q "sounds stopped (timer)" "$OUT/sounds.txt"; then
+  echo "sounds played with the screen off and stopped on the sleep timer: yes ($(grep -o 'rain ready in [0-9]* ms' "$OUT/sounds.txt" | head -1); notification $( [ "$(cat "$OUT/sounds-notif.txt" 2>/dev/null)" -gt 0 ] 2>/dev/null && echo shown || echo missing))" >> "$OUT/checks.txt"
+else problem "soothing sounds did not play and stop as expected"; fi
+
 # A real alarm in 25 s, app in the background, screen off. Stop by speaking: there is no
 # microphone here, so the ringing screen should switch to typing by itself.
-go --ei test_alarm 25 --es test_stop speak; sleep 4
+# Sounds with no timer are playing when it rings: the alarm should stop them.
+go --ei test_alarm 25 --es test_stop speak --ei test_sounds_min 0; sleep 4
 A shell dumpsys alarm | grep -B2 -A8 "$PKG" | head -80 > "$OUT/alarm-scheduled.txt" || true
 n=$(grep -c "com.aura.app.action.FIRE" "$OUT/alarm-scheduled.txt" || true)
 echo "alarms scheduled: $n" >> "$OUT/checks.txt"
@@ -113,6 +129,7 @@ shot 14-after-stop 3
 grep -q "ringing test with" "$OUT/logcat-full.txt" && echo "routine started: yes" >> "$OUT/checks.txt" || problem "the wake-up routine did not start"
 grep -q "auto-stop after the time limit" "$OUT/logcat-full.txt" && echo "auto-stop: yes" >> "$OUT/checks.txt" || problem "auto-stop did not happen"
 echo "audio open errors: $(grep -c -E "clip error|can't open|music error" "$OUT/logcat-full.txt")" >> "$OUT/checks.txt"
+grep -q "sounds stopped (alarm)" "$OUT/logcat-full.txt" && echo "sleep sounds stopped when the alarm rang: yes" >> "$OUT/checks.txt" || problem "sleep sounds did not stop for the alarm"
 
 # The AI voice: make a new line on the phone, offline.
 A shell input keyevent KEYCODE_WAKEUP; A shell wm dismiss-keyguard; sleep 2

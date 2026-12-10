@@ -98,6 +98,7 @@ class RingService : Service() {
         val ids = Store.linesFor(a, LocalDate.now())
         val lines = ids.map { it to Store.text(this, it) }.filter { it.second.isNotBlank() }
         val settings = Store.plan(this).optJSONObject("settings") ?: JSONObject()
+        SoundService.stopForAlarm() // sleep sounds end when the alarm rings
         val r = Routine(this, lines, a, ringing = true, musicVol = settings.optDouble("musicVol", 0.5).toFloat()) { type, o ->
             if (type == "phase") send("phase", state())
         }
