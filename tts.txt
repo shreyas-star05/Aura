@@ -1,0 +1,3 @@
+12-10 10:58:41.372  3947  7597 I Aura    : voice engine loaded in 3400 ms
+12-10 10:58:44.926  3947  7597 I Aura    : tts rendered heart/t_test ok=true in 6954 ms
+12-10 10:58:44.927  3947  7597 I Aura    : TTS_TEST ok=true info=6954 ms bytes=160404

@@ -1,0 +1,5 @@
+12-10 10:54:52.726  3947  6820 I Aura    : voice polished ok in 946 ms (read 508, clean 290, write 148): 12677 ms -> 9440 ms
+12-10 10:54:52.732  3947  6820 I Aura    : POLISH_TEST ok=true smooth=true before=12701 after=9427 ms=954 bytes=135264 raw=true
+12-10 10:54:52.742  3947  6820 I Aura    : POLISH_TEST_OFF ok=true smooth=false after=12701
+12-10 10:54:55.079  3947  6820 I Aura    : voice polished ok in 2336 ms (read 1364, clean 438, write 533): 63390 ms -> 60160 ms
+12-10 10:54:55.084  3947  6820 I Aura    : POLISH_LONG ok=true in=63411 ms=2341

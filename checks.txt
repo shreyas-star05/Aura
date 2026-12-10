@@ -1,0 +1,13 @@
+recording counted by itself to 3 with the screen off: yes
+volume buttons counted in jaap: 2 of 2
+voice smoothed on the phone: yes (before=12701 after=9427 ms=954)
+smoothing off puts back the recording as made: yes
+a 1-minute recording smoothed in: ms=2341 ((read 1364, clean 438, write 533))
+sounds played with the screen off and stopped on the sleep timer: yes (rain ready in 1802 ms; notification shown)
+alarms scheduled: 4
+ringing screen shown: yes
+routine started: yes
+auto-stop: yes
+audio open errors: 0
+sleep sounds stopped when the alarm rang: yes
+AI voice line made on the phone: yes

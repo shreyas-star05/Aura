@@ -1,0 +1,210 @@
+12-10 10:52:40.378  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.379  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.380  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.380  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.381  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.381  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.381  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.381  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.382  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.384  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.384  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.385  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.388  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.388  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.388  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.389  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.389  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.390  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.390  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.391  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.391  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.392  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.392  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.393  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.393  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.394  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.394  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.398  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.398  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.398  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.399  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.399  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.400  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_ADDED
+12-10 10:52:40.401  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_ADDED
+12-10 10:52:40.405  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.405  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.411  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:40.411  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:42.614  3947  4285 I Aura    : alarms armed (2) after app; next=1796970600000 exact=true
+12-10 10:52:43.061  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:43.061  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:43.129  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:43.130  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:46.566  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:46.566  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:46.633  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:46.633  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:46.633  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:46.633  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:46.633  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:46.638  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:46.638  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:46.639  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:46.639  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:46.639  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:46.639  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:46.640  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:46.640  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:46.640  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:46.674  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:46.674  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:59.914  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:59.914  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:59.914  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:59.915  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:59.915  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:59.915  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:59.915  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:59.915  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:59.915  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:59.915  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:59.915  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:59.915  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:59.915  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:59.915  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:59.915  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:59.915  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:59.915  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:52:59.915  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:53:00.385   144   144 I lowmemorykiller: lmkd data connection established
+12-10 10:53:00.424   144   144 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-10 10:53:00.424   144   144 I lowmemorykiller: Properties reinitilized
+12-10 10:53:00.425  5203  5203 I lowmemorykiller: lmkd updated properties successfully
+12-10 10:53:00.425   144   144 I lowmemorykiller: lmkd data connection dropped
+12-10 10:53:00.425   144   144 I lowmemorykiller: closing lmkd data connection
+12-10 10:53:10.190  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:53:10.190  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:53:10.191  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:53:10.191  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:53:10.202  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:53:10.202  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:53:10.202  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:53:10.202  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:53:17.981  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:53:17.981  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:53:19.260  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:53:19.265  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:53:21.140  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:53:21.140  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:53:26.721  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:53:26.723  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:53:39.107  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:53:39.107  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:53:42.388  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:53:42.388  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:54:08.844  3947  3947 I Aura    : jaap volume count
+12-10 10:54:10.022  3947  3947 I Aura    : jaap volume count
+12-10 10:54:10.947  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:54:10.947  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:54:12.087  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:54:12.087  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:54:13.865  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:54:13.865  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:54:23.844  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:54:23.846  1063  1063 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+12-10 10:54:41.240   471  3042 D MediaPlayerService: OMX service is not available
+12-10 10:54:41.249  3947  3947 I Aura    : chant started: test per=1 target=3 from=0
+12-10 10:54:43.339  3947  3947 I Aura    : chant count 1/3
+12-10 10:54:45.419  3947  3947 I Aura    : chant count 2/3
+12-10 10:54:47.505  3947  3947 I Aura    : chant count 3/3
+12-10 10:54:47.505  3947  3947 I Aura    : chant done count=3
+12-10 10:54:47.508   471   495 D MediaPlayerService: OMX service is not available
+12-10 10:54:52.726  3947  6820 I Aura    : voice polished ok in 946 ms (read 508, clean 290, write 148): 12677 ms -> 9440 ms
+12-10 10:54:52.732  3947  6820 I Aura    : POLISH_TEST ok=true smooth=true before=12701 after=9427 ms=954 bytes=135264 raw=true
+12-10 10:54:52.742  3947  6820 I Aura    : POLISH_TEST_OFF ok=true smooth=false after=12701
+12-10 10:54:53.517  3947  3947 V MediaPlayer: resetDrmState:  mDrmInfo=null mDrmProvisioningThread=null mPrepareDrmInProgress=false mActiveDrmScheme=false
+12-10 10:54:53.517  3947  3947 V MediaPlayer: cleanDrmObj: mDrmObj=null mDrmSessionId=null
+12-10 10:54:53.523  3947  3947 V MediaPlayer: resetDrmState:  mDrmInfo=null mDrmProvisioningThread=null mPrepareDrmInProgress=false mActiveDrmScheme=false
+12-10 10:54:53.523  3947  3947 V MediaPlayer: cleanDrmObj: mDrmObj=null mDrmSessionId=null
+12-10 10:54:55.079  3947  6820 I Aura    : voice polished ok in 2336 ms (read 1364, clean 438, write 533): 63390 ms -> 60160 ms
+12-10 10:54:55.084  3947  6820 I Aura    : POLISH_LONG ok=true in=63411 ms=2341
+12-10 10:54:57.528  3947  3947 I Aura    : sounds started: rain, brown, wind timer=1
+12-10 10:54:59.323  3947  3947 I Aura    : sounds: rain ready in 1802 ms (80 s)
+12-10 10:55:07.490  3947  6870 I Aura    : sounds playing 10 s level=1.00 layers=brown, wind, rain
+12-10 10:55:57.357  3947  6870 I Aura    : sounds playing 60 s level=0.00 layers=brown, wind, rain
+12-10 10:55:57.538  3947  3947 I Aura    : sounds stopped (timer)
+12-10 10:56:02.604  3947  3947 I Aura    : sounds started: rain, brown, wind timer=0
+12-10 10:56:04.470  3947  3947 I Aura    : sounds: rain ready in 1872 ms (80 s)
+12-10 10:56:12.448  3947  7005 I Aura    : sounds playing 10 s level=1.00 layers=brown, wind, rain
+12-10 10:56:28.604  3947  3947 I Aura    : alarm fired: test snooze=false
+12-10 10:56:28.631  3947  3947 I Aura    : ringing test with 5 lines, stop=speak
+12-10 10:56:28.632  3947  3947 I Aura    : sounds stopped (alarm)
+12-10 10:56:28.647   471  2866 D MediaPlayerService: OMX service is not available
+12-10 10:56:28.657   471  2866 D MediaPlayerService: OMX service is not available
+12-10 10:56:34.785  3947  3947 V MediaPlayer: resetDrmState:  mDrmInfo=null mDrmProvisioningThread=null mPrepareDrmInProgress=false mActiveDrmScheme=false
+12-10 10:56:34.786  3947  3947 V MediaPlayer: cleanDrmObj: mDrmObj=null mDrmSessionId=null
+12-10 10:56:34.788  3947  3947 W MediaPlayer: mediaplayer went away with unhandled events
+12-10 10:56:38.297   471  2988 D MediaPlayerService: OMX service is not available
+12-10 10:56:41.519  3947  3947 V MediaPlayer: resetDrmState:  mDrmInfo=null mDrmProvisioningThread=null mPrepareDrmInProgress=false mActiveDrmScheme=false
+12-10 10:56:41.519  3947  3947 V MediaPlayer: cleanDrmObj: mDrmObj=null mDrmSessionId=null
+12-10 10:56:42.427   471  3042 D MediaPlayerService: OMX service is not available
+12-10 10:56:44.407  3947  3947 V MediaPlayer: resetDrmState:  mDrmInfo=null mDrmProvisioningThread=null mPrepareDrmInProgress=false mActiveDrmScheme=false
+12-10 10:56:44.407  3947  3947 V MediaPlayer: cleanDrmObj: mDrmObj=null mDrmSessionId=null
+12-10 10:56:44.411  3947  3947 W MediaPlayer: mediaplayer went away with unhandled events
+12-10 10:56:45.118   471  3042 D MediaPlayerService: OMX service is not available
+12-10 10:56:46.830  3947  3947 V MediaPlayer: resetDrmState:  mDrmInfo=null mDrmProvisioningThread=null mPrepareDrmInProgress=false mActiveDrmScheme=false
+12-10 10:56:46.830  3947  3947 V MediaPlayer: cleanDrmObj: mDrmObj=null mDrmSessionId=null
+12-10 10:56:46.833  3947  3947 W MediaPlayer: mediaplayer went away with unhandled events
+12-10 10:56:47.087   471  2988 D MediaPlayerService: OMX service is not available
+12-10 10:56:49.268  3947  3947 V MediaPlayer: resetDrmState:  mDrmInfo=null mDrmProvisioningThread=null mPrepareDrmInProgress=false mActiveDrmScheme=false
+12-10 10:56:49.268  3947  3947 V MediaPlayer: cleanDrmObj: mDrmObj=null mDrmSessionId=null
+12-10 10:56:49.271  3947  3947 W MediaPlayer: mediaplayer went away with unhandled events
+12-10 10:56:51.478   471  2988 D MediaPlayerService: OMX service is not available
+12-10 10:56:53.176  3947  3947 V MediaPlayer: resetDrmState:  mDrmInfo=null mDrmProvisioningThread=null mPrepareDrmInProgress=false mActiveDrmScheme=false
+12-10 10:56:53.176  3947  3947 V MediaPlayer: cleanDrmObj: mDrmObj=null mDrmSessionId=null
+12-10 10:56:53.180  3947  3947 W MediaPlayer: mediaplayer went away with unhandled events
+12-10 10:56:53.436   471  3042 D MediaPlayerService: OMX service is not available
+12-10 10:56:55.978  3947  3947 V MediaPlayer: resetDrmState:  mDrmInfo=null mDrmProvisioningThread=null mPrepareDrmInProgress=false mActiveDrmScheme=false
+12-10 10:56:55.978  3947  3947 V MediaPlayer: cleanDrmObj: mDrmObj=null mDrmSessionId=null
+12-10 10:56:55.981  3947  3947 W MediaPlayer: mediaplayer went away with unhandled events
+12-10 10:56:58.188   471   495 D MediaPlayerService: OMX service is not available
+12-10 10:56:59.886  3947  3947 V MediaPlayer: resetDrmState:  mDrmInfo=null mDrmProvisioningThread=null mPrepareDrmInProgress=false mActiveDrmScheme=false
+12-10 10:56:59.886  3947  3947 V MediaPlayer: cleanDrmObj: mDrmObj=null mDrmSessionId=null
+12-10 10:56:59.889  3947  3947 W MediaPlayer: mediaplayer went away with unhandled events
+12-10 10:57:00.143   471  2988 D MediaPlayerService: OMX service is not available
+12-10 10:57:02.110  3947  3947 V MediaPlayer: resetDrmState:  mDrmInfo=null mDrmProvisioningThread=null mPrepareDrmInProgress=false mActiveDrmScheme=false
+12-10 10:57:02.110  3947  3947 V MediaPlayer: cleanDrmObj: mDrmObj=null mDrmSessionId=null
+12-10 10:57:02.114  3947  3947 W MediaPlayer: mediaplayer went away with unhandled events
+12-10 10:57:04.320   471  2988 D MediaPlayerService: OMX service is not available
+12-10 10:57:06.028  3947  3947 V MediaPlayer: resetDrmState:  mDrmInfo=null mDrmProvisioningThread=null mPrepareDrmInProgress=false mActiveDrmScheme=false
+12-10 10:57:06.028  3947  3947 V MediaPlayer: cleanDrmObj: mDrmObj=null mDrmSessionId=null
+12-10 10:57:06.286   471  2988 D MediaPlayerService: OMX service is not available
+12-10 10:57:09.149  3947  3947 V MediaPlayer: resetDrmState:  mDrmInfo=null mDrmProvisioningThread=null mPrepareDrmInProgress=false mActiveDrmScheme=false
+12-10 10:57:09.149  3947  3947 V MediaPlayer: cleanDrmObj: mDrmObj=null mDrmSessionId=null
+12-10 10:57:09.152  3947  3947 W MediaPlayer: mediaplayer went away with unhandled events
+12-10 10:57:11.359   471   495 D MediaPlayerService: OMX service is not available
+12-10 10:57:13.077  3947  3947 V MediaPlayer: resetDrmState:  mDrmInfo=null mDrmProvisioningThread=null mPrepareDrmInProgress=false mActiveDrmScheme=false
+12-10 10:57:13.077  3947  3947 V MediaPlayer: cleanDrmObj: mDrmObj=null mDrmSessionId=null
+12-10 10:57:13.080  3947  3947 W MediaPlayer: mediaplayer went away with unhandled events
+12-10 10:57:13.333   471   495 D MediaPlayerService: OMX service is not available
+12-10 10:57:16.070  3947  3947 V MediaPlayer: resetDrmState:  mDrmInfo=null mDrmProvisioningThread=null mPrepareDrmInProgress=false mActiveDrmScheme=false
+12-10 10:57:16.070  3947  3947 V MediaPlayer: cleanDrmObj: mDrmObj=null mDrmSessionId=null
+12-10 10:57:16.073  3947  3947 W MediaPlayer: mediaplayer went away with unhandled events
+12-10 10:57:17.279   471  2988 D MediaPlayerService: OMX service is not available
+12-10 10:57:20.270  3947  3947 V MediaPlayer: resetDrmState:  mDrmInfo=null mDrmProvisioningThread=null mPrepareDrmInProgress=false mActiveDrmScheme=false
+12-10 10:57:20.270  3947  3947 V MediaPlayer: cleanDrmObj: mDrmObj=null mDrmSessionId=null
+12-10 10:57:20.273  3947  3947 W MediaPlayer: mediaplayer went away with unhandled events
+12-10 10:57:40.033   144   144 I lowmemorykiller: lmkd data connection established
+12-10 10:57:40.064   144   144 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-10 10:57:40.064   144   144 I lowmemorykiller: Properties reinitilized
+12-10 10:57:40.065  7314  7314 I lowmemorykiller: lmkd updated properties successfully
+12-10 10:57:40.065   144   144 I lowmemorykiller: lmkd data connection dropped
+12-10 10:57:40.065   144   144 I lowmemorykiller: closing lmkd data connection
+12-10 10:58:28.782  3947  3947 I Aura    : auto-stop after the time limit
+12-10 10:58:28.839  3947  3947 V MediaPlayer: resetDrmState:  mDrmInfo=null mDrmProvisioningThread=null mPrepareDrmInProgress=false mActiveDrmScheme=false
+12-10 10:58:28.839  3947  3947 V MediaPlayer: cleanDrmObj: mDrmObj=null mDrmSessionId=null
+12-10 10:58:38.090  3947  4285 I Aura    : alarms armed (2) after app; next=1796970600000 exact=true
+12-10 10:58:41.372  3947  7597 I Aura    : voice engine loaded in 3400 ms
+12-10 10:58:44.926  3947  7597 I Aura    : tts rendered heart/t_test ok=true in 6954 ms
+12-10 10:58:44.927  3947  7597 I Aura    : TTS_TEST ok=true info=6954 ms bytes=160404

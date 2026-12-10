@@ -1,0 +1,73 @@
+Current Notification Manager state:
+  Notification List:
+    NotificationRecord(0x00445448: pkg=com.aura.app.debug user=UserHandle{0} id=4242 tag=null importance=4 key=0|com.aura.app.debug|4242|null|10192: Notification(channel=aura_ring_v1 shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0xe2 color=0xff8b7bff category=alarm vis=PUBLIC))
+      uid=10192 userId=0
+      opPkg=com.aura.app.debug
+      icon=Icon(typ=RESOURCE pkg=com.aura.app.debug id=0x7f070077)
+      flags=0xe2
+      originalFlags=0xc2
+      pri=2
+      key=0|com.aura.app.debug|4242|null|10192
+      seen=false
+      groupKey=0|com.aura.app.debug|4242|null|10192
+      notification=
+            fullscreenIntent=PendingIntent{67602e1: PendingIntentRecord{9502399 com.aura.app.debug startActivity (allowlist: d09ff4e:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
+            contentIntent=PendingIntent{25f806: PendingIntentRecord{9502399 com.aura.app.debug startActivity (allowlist: d09ff4e:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
+            deleteIntent=null
+            number=0
+            groupAlertBehavior=0
+            when=1796900188613
+            tickerText=null
+            vis=1
+            contentView=null
+            bigContentView=null
+            headsUpContentView=null
+            color=0xff8b7bff
+            timeout=unknown
+            extras={
+                android.title=String (Test alarm)
+                android.reduced.images=Boolean (true)
+                android.subText=null
+                android.showChronometer=Boolean (false)
+                android.text=String (Your lines are ready. Tap to open.)
+                android.progress=Integer (0)
+                android.progressMax=Integer (0)
+                android.appInfo=ApplicationInfo (ApplicationInfo{c609ec7 com.aura.app.debug})
+                android.showWhen=Boolean (true)
+--
+      shortcut=null found valid? false
+      mUserVisOverride=-1000
+    NotificationRecord(0x0aa55942: pkg=com.aura.app.debug user=UserHandle{0} id=4344 tag=null importance=2 key=0|com.aura.app.debug|4344|null|10192: Notification(channel=aura_chant_v1 shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x18 color=0xffffb35e category=transport groupKey=silent vis=PUBLIC))
+      uid=10192 userId=0
+      opPkg=com.aura.app.debug
+      icon=Icon(typ=RESOURCE pkg=com.aura.app.debug id=0x7f070077)
+      flags=0x18
+      originalFlags=0x18
+      pri=0
+      key=0|com.aura.app.debug|4344|null|10192
+      seen=false
+      groupKey=0|com.aura.app.debug|g:silent
+      notification=
+            fullscreenIntent=null
+            contentIntent=PendingIntent{4a54d53: PendingIntentRecord{a1a6c21 com.aura.app.debug startActivity (allowlist: d09ff4e:+30s0ms/0/NOTIFICATION_SERVICE/NotificationManagerService)}}
+            deleteIntent=null
+            number=0
+            groupAlertBehavior=1
+            when=1796900087514
+            tickerText=null
+            vis=1
+            contentView=null
+            bigContentView=null
+            headsUpContentView=null
+            color=0xffffb35e
+            timeout=unknown
+            extras={
+                android.title=String (Test chant)
+                android.reduced.images=Boolean (true)
+                android.subText=null
+                android.showChronometer=Boolean (false)
+                android.text=String (3 complete ✦)
+                android.progress=Integer (0)
+                android.progressMax=Integer (0)
+                android.appInfo=ApplicationInfo (ApplicationInfo{9236690 com.aura.app.debug})
+                android.showWhen=Boolean (true)

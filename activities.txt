@@ -1,0 +1,10 @@
+  * Task{7f79727 #9 type=standard I=com.aura.app.debug/com.aura.app.RingActivity U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+    mLastPausedActivity: ActivityRecord{61615e6 u0 com.aura.app.debug/com.aura.app.RingActivity t9}
+    topResumedActivity=ActivityRecord{61615e6 u0 com.aura.app.debug/com.aura.app.RingActivity t9}
+    * Hist  #0: ActivityRecord{61615e6 u0 com.aura.app.debug/com.aura.app.RingActivity t9}
+      Intent { flg=0x10840000 cmp=com.aura.app.debug/com.aura.app.RingActivity }
+      rootOfTask=true task=Task{7f79727 #9 type=standard I=com.aura.app.debug/com.aura.app.RingActivity}
+      mActivityComponent=com.aura.app.debug/com.aura.app.RingActivity
+      windows=[Window{499e7b1 u0 com.aura.app.debug/com.aura.app.RingActivity}]
+    Resumed: ActivityRecord{61615e6 u0 com.aura.app.debug/com.aura.app.RingActivity t9}
+  ResumedActivity: ActivityRecord{61615e6 u0 com.aura.app.debug/com.aura.app.RingActivity t9}
