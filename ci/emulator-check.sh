@@ -79,7 +79,7 @@ need "alarm test"
 go --ez test_polish true; sleep 3
 for i in $(seq 1 60); do sleep 2; alive || break; if logs | grep -q "POLISH_LONG"; then break; fi; done
 need "polish test"
-grep -E "POLISH_TEST|voice polish" "$OUT/logcat-full.txt" > "$OUT/polish.txt" || true
+grep -E "POLISH_|voice polish" "$OUT/logcat-full.txt" > "$OUT/polish.txt" || true
 if grep -q "POLISH_TEST ok=true smooth=true" "$OUT/polish.txt"; then
   echo "voice smoothed on the phone: yes ($(grep -o 'before=[0-9]* after=[0-9]* ms=[0-9]*' "$OUT/polish.txt" | head -1))" >> "$OUT/checks.txt"
 else problem "voice smoothing did not work on the phone"; fi
