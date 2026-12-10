@@ -27,6 +27,9 @@ go() { A shell am start -n "$ACT" "$@" > /dev/null 2>&1; }
 adb wait-for-device
 A install -r -g apks/AuraTest.apk > "$OUT/install.txt" 2>&1 || problem "install failed"
 A shell settings put system screen_off_timeout 600000 || true
+# The emulator's own launcher sometimes stops responding under load; its "isn't responding" box would take the
+# keys meant for Aura (e.g. the volume-button jaap check). Don't show system error boxes on this test phone.
+A shell settings put global hide_error_dialogs 1 || true
 A shell appops set "$PKG" USE_FULL_SCREEN_INTENT allow || true
 A logcat -c || true
 
