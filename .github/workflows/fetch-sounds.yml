@@ -1,0 +1,22 @@
+name: Fetch sound candidates
+on:
+  push:
+    branches: [ tools/fetch-sounds ]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - run: python3 tools/fetch_sounds.py
+      - name: Save to the sound-candidates branch
+        run: |
+          cd out
+          git init -q -b sound-candidates
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -qm "Sound candidates"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" sound-candidates
