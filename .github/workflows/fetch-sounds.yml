@@ -19,4 +19,4 @@ jobs:
           git config user.email "actions@github.com"
           git add -A
           git commit -qm "Sound candidates"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" sound-candidates:sound-candidates-2
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" sound-candidates:sound-cuts
