@@ -41,7 +41,8 @@ window.Ring = {
 function init() {
   try { if (JSON.parse(localStorage.getItem('aura.v1') || '{}').settings?.lite) document.body.classList.add('lite'); } catch (e) { /* default look */ }
   s = parse(R.ready());
-  mode = s.affirm === false ? 'button' : (s.stop || 'speak');
+  // No lines to say back (none chosen): a button, so the alarm can always be stopped.
+  mode = s.affirm === false || !(s.lines || []).length ? 'button' : (s.stop || 'speak');
   if (mode === 'speak' && R.speechAvailable && R.speechAvailable() === false) mode = 'type';
   paint();
   onPhase(null);
@@ -286,7 +287,7 @@ function bindHold() {
 function mockRing() {
   const q = new URLSearchParams(location.search);
   // ?free=1: an alarm that plays one of your own recordings of anything.
-  const lines = q.get('free') === '1' ? ['Note to myself']
+  const lines = q.get('lines') === '0' ? [] : q.get('free') === '1' ? ['Note to myself']
     : ['I wake up calm and ready.', 'I am enough, just as I am.', 'I can handle whatever today brings.', 'I am grateful for this new day.', 'Today, I choose to grow.'];
   const st = { id: 'test', label: 'Weekday wake-up', affirm: q.get('affirm') !== '0', stop: q.get('stop') || 'speak', snooze: 5, phase: 'intro', line: -1, lines, mornings: 14, hold: true, pin: true, autoStopMin: 15 };
   if (q.get('free') === '1') st.free = [true];

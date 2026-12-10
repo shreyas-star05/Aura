@@ -258,7 +258,7 @@ input[type="range"] { width: 100%; accent-color: #c3a8ff; }
 .ring .ln.now { font-size: 27px; font-weight: 400; color: #fff; text-shadow: 0 0 22px currentColor; }
 .ring .ln.now span { color: #fff; }
 .ring .ln.ok { color: var(--ink-2); }
-.ring .ln.free svg { width: 0.85em; height: 0.85em; vertical-align: -0.08em; margin-right: 10px; opacity: 0.85; }
+.ring .ln.free svg { display: inline-block; width: 0.85em; height: 0.85em; vertical-align: -0.08em; margin-right: 10px; opacity: 0.85; }
 .ring .ln.ok::after { content: "  ✓"; color: var(--mint); }
 .ring .dock { text-align: center; min-height: 150px; }
 .ring .hint { color: var(--ink-2); font-size: 15px; margin-bottom: 12px; min-height: 21px; }
@@ -501,7 +501,7 @@ body.lite .disc .om { animation: none; }
 /* ---- Soothing sounds ---- */
 .snd-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .snd { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px 6px 13px; min-height: 96px;
-  background: rgba(30, 18, 12, 0.42);
+  background: rgba(30, 18, 12, 0.62);
   border-radius: 20px; text-align: center; font-size: 13px; line-height: 1.25; color: var(--ink-2); transition: transform 0.15s, background 0.2s, box-shadow 0.2s; }
 .snd svg { width: 28px; height: 28px; opacity: 0.85; }
 .snd:active { transform: scale(0.96); }

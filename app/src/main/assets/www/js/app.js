@@ -105,9 +105,10 @@ function summaryChips(a) {
   const v = mine ? 'My voice' : `${voiceName(a.voice)} voice`;
   const stop = (freeAlarm(a) ? { speak: 'Say a few words', type: 'Type anything', button: 'Tap to stop' }
     : { speak: 'Say them back', type: 'Type them back', button: 'Tap to stop' })[a.stop] || '';
-  const n = mine ? Math.min(a.count, st.poolFor(a).length) : a.count;
-  const what = mine ? `${n} recording${n === 1 ? '' : 's'}` : `${a.count} lines`;
-  return [v, musicName(a.music), what, stop].map((x) => `<span class="chip">${esc(x)}</span>`).join('');
+  const pool = st.poolFor(a).length;
+  const n = mine ? Math.min(a.count, pool) : a.count;
+  const what = !pool ? (mine ? 'No recordings' : 'No lines chosen') : mine ? `${n} recording${n === 1 ? '' : 's'}` : `${a.count} lines`;
+  return [v, musicName(a.music), what, pool ? stop : 'Tap to stop'].map((x) => `<span class="chip">${esc(x)}</span>`).join('');
 }
 
 function sw(act, key, on) {
@@ -174,7 +175,7 @@ function todayHtml() {
   const greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
   const m = st.mornings();
   let h = `<div class="top"><div><div class="eyebrow">${now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}</div><h1>${greet}</h1></div>
-    <div class="streak glass">✦ <b>${m}</b> ${m === 1 ? 'morning' : 'mornings'}</div></div>`;
+    ${m ? `<div class="streak glass">✦ <b>${m}</b> ${m === 1 ? 'morning' : 'mornings'}</div>` : ''}</div>`;
   if (!S.welcomed) {
     h += `<section class="card glass"><h2>Welcome to Aura</h2><div class="muted stack small">
       <div>1 · Choose the lines you want to hear in <b>Lines</b>.</div>
@@ -539,6 +540,7 @@ function settingsHtml() {
     <section class="card glass"><h2>Make sure alarms ring</h2>${reliabilityRows(true)}</section>
     <section class="card glass"><div class="between"><div><b>Lighter glass</b><div class="faint small">Less blur, smoother on older phones</div></div>${sw('set-switch', 'lite', S.settings.lite)}</div></section>
     <p class="faint small center" style="margin:0 10px 10px">Dhyan: the Gita’s Sanskrit text is public domain and its meanings are written for Aura. The paintings are 19th-century prints from the Wellcome Collection, in the public domain.</p>
+    <p class="faint small center" style="margin:0 10px 10px">Sounds: recordings by the Netherlands Institute for Sound and Vision (CC BY-SA 3.0) and valvalion (CC BY 3.0), and a public-domain thunderstorm, via Wikimedia Commons; adapted into loops.</p>
     <div class="center faint small">Aura ${esc(boot.version || '')}</div>
     <div class="credit">made by Shreyas</div>`;
 }
