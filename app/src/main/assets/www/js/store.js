@@ -50,6 +50,15 @@ export async function load() {
   S.audio = saved?.audio || {};
   S.welcomed = !!saved?.welcomed;
   S.dhyan = mergeDhyan(saved?.dhyan);
+  listRecs();
+}
+
+/**
+ * "My voice" alarms keep an explicit list of recordings. Older ones with no list played every recording;
+ * they get today's recordings written in, so a new recording joins an alarm only when you add it.
+ */
+function listRecs() {
+  for (const a of S.alarms) if (a.source === 'mine' && !(a.recIds && a.recIds.length)) a.recIds = S.recs.map((r) => r.id);
 }
 
 export function persist() {
@@ -77,7 +86,11 @@ export function syncNow() {
 
 export const lineById = (id) => S.lines.find((l) => l.id === id);
 export const recById = (id) => S.recs.find((r) => r.id === id);
-export const textOf = (id) => lineById(id)?.text || recById(id)?.text || '';
+/** A recording's name. Older recordings were of a line, so the line is their name. */
+export const recName = (r) => (r && (r.name || r.text)) || 'My recording';
+/** What the alarm screen shows for a recording: its name, or for an older line recording, the line to say back. */
+export const recShown = (r) => (r.free ? recName(r) : r.text || recName(r));
+export const textOf = (id) => lineById(id)?.text || (recById(id) ? recShown(recById(id)) : '');
 export const chosenLines = () => S.lines.filter((l) => l.on);
 
 export function epochDay(d) {
@@ -90,6 +103,24 @@ export function poolFor(a) {
     return ids.filter((id) => recById(id));
   }
   return chosenLines().map((l) => l.id);
+}
+
+/** Alarms that play this recording (a "My voice" alarm with no list plays every recording). */
+export function alarmsWith(id) {
+  return S.alarms.filter((a) => a.source === 'mine' && (a.recIds && a.recIds.length ? a.recIds.includes(id) : true));
+}
+
+/** Adds a recording to an alarm (switching it to "My voice") or takes it out. */
+export function setRecInAlarm(a, id, on) {
+  const all = S.recs.map((r) => r.id);
+  let ids = a.source === 'mine' ? (a.recIds && a.recIds.length ? [...a.recIds] : all) : [];
+  if (on) {
+    if (!ids.includes(id)) ids.push(id);
+    a.source = 'mine';
+    a.affirm = true;
+  } else ids = ids.filter((x) => x !== id);
+  a.recIds = ids.filter((x) => recById(x));
+  if (!a.recIds.length && a.source === 'mine') a.source = 'ai'; // nothing left of yours to play
 }
 
 /** Which lines an alarm reads on a given day. Same rule as Store.linesFor on the Android side. */
@@ -139,11 +170,13 @@ export function newAlarm() {
 export function plan() {
   const texts = {};
   for (const l of S.lines) texts[l.id] = l.text;
-  for (const r of S.recs) texts[r.id] = r.text || 'My recording';
+  for (const r of S.recs) texts[r.id] = recShown(r);
   return {
     v: 1,
     alarms: S.alarms.map((a) => ({ ...a, pool: poolFor(a) })),
     texts,
+    // Recordings of anything you like: the alarm stops when you say a few words of your own (or type anything).
+    free: Object.fromEntries(S.recs.filter((r) => r.free).map((r) => [r.id, true])),
     settings: { autoStopMin: S.settings.autoStopMin, holdStop: S.settings.holdStop, musicVol: S.settings.musicVol },
     mornings: mornings(),
     gita: gitaPlan(),
@@ -271,8 +304,8 @@ export function loadDemo() {
   S.lines.unshift({ id: 'u_demo1', text: 'I show up for my family with patience and love.', cat: 'mine', builtin: false, on: true, created: Date.now() });
   S.lines.unshift({ id: 'u_demo2', text: 'Every plan I make today moves me closer to my goals.', cat: 'mine', builtin: false, on: true, created: Date.now() });
   S.recs = [
-    { id: 'r_demo1', text: 'I am calm, I am ready, I am enough.', ms: 4200, created: Date.now() },
-    { id: 'r_demo2', text: 'Today I choose to grow.', ms: 2600, created: Date.now() },
+    { id: 'r_demo1', name: 'Note to myself', ms: 48000, created: Date.now(), free: true, smooth: true, music: 'keys' },
+    { id: 'r_demo2', name: 'Before the big day', ms: 95000, created: Date.now(), free: true, smooth: true, music: 'rain' },
   ];
   S.done = {};
   for (let i = 1; i <= 13; i++) {
@@ -282,5 +315,6 @@ export function loadDemo() {
     S.done[dayKey(d)] = 'done';
   }
   S.welcomed = true;
+  listRecs();
   save();
 }

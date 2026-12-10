@@ -31,6 +31,14 @@ const STOP_HINT = {
   type: 'After the lines, type each one back to stop the alarm.',
   button: 'After the lines, tap “I’m awake”.',
 };
+// For alarms that play your own recordings of anything (there is no line to repeat).
+const STOP_HINT_FREE = {
+  speak: 'After your recording, say a few words of your own. The mic listens until you do.',
+  type: 'After your recording, type anything to stop the alarm.',
+  button: 'After your recording, tap “I’m awake”.',
+};
+/** True when an alarm only plays recordings of anything, so it stops on any words of your own. */
+const freeAlarm = (a) => { const p = a.source === 'mine' ? st.poolFor(a) : []; return p.length > 0 && p.every((id) => st.recById(id)?.free); };
 
 // ---------------- start ----------------
 
@@ -93,9 +101,13 @@ const musicName = (k) => C.music.find((m) => m.key === k)?.name || 'Dawn';
 
 function summaryChips(a) {
   if (!a.affirm) return `<span class="chip">${I.bell} Normal alarm sound</span>`;
-  const v = a.source === 'mine' ? 'My voice' : `${voiceName(a.voice)} voice`;
-  const stop = { speak: 'Say them back', type: 'Type them back', button: 'Tap to stop' }[a.stop] || '';
-  return [v, musicName(a.music), `${a.count} lines`, stop].map((x) => `<span class="chip">${esc(x)}</span>`).join('');
+  const mine = a.source === 'mine';
+  const v = mine ? 'My voice' : `${voiceName(a.voice)} voice`;
+  const stop = (freeAlarm(a) ? { speak: 'Say a few words', type: 'Type anything', button: 'Tap to stop' }
+    : { speak: 'Say them back', type: 'Type them back', button: 'Tap to stop' })[a.stop] || '';
+  const n = mine ? Math.min(a.count, st.poolFor(a).length) : a.count;
+  const what = mine ? `${n} recording${n === 1 ? '' : 's'}` : `${a.count} lines`;
+  return [v, musicName(a.music), what, stop].map((x) => `<span class="chip">${esc(x)}</span>`).join('');
 }
 
 function sw(act, key, on) {
@@ -231,15 +243,15 @@ function alarmEditorHtml() {
     <div class="between field"><div><b>Wake with affirmations</b><div class="faint small">Off = the phone’s normal alarm sound</div></div>${sw('ed-switch', 'affirm', d.affirm)}</div>
     <div class="${d.affirm ? '' : 'hide'}">
       <div class="field"><label>Voice</label>${seg('ed-seg', 'source', [['ai', 'AI voice'], ['mine', 'My voice']], d.source)}</div>
-      <div class="field">${d.source === 'mine'
-        ? `<div class="faint small" style="margin:0 4px">Plays your recordings (${st.S.recs.length}). Record more in Lines › My voice.</div>`
-        : voicesPicker('ed-voice', d.voice)}</div>
+      <div class="field">${d.source === 'mine' ? edRecsHtml(d) : voicesPicker('ed-voice', d.voice)}</div>
       <div class="field"><label>Music</label>${musicPicker('ed-music', d.music)}</div>
-      <div class="field between"><div><b>Lines each morning</b><div class="faint small">${poolNote}</div></div>
+      <div class="field between"><div><b>${d.source === 'mine' ? 'Recordings each time' : 'Lines each morning'}</b><div class="faint small">${poolNote}</div></div>
         <div class="stepper"><button class="icon-btn" data-act="ed-count" data-v="-1">−</button><b>${d.count}</b><button class="icon-btn" data-act="ed-count" data-v="1">+</button></div></div>
       <div class="field"><label>Order</label>${seg('ed-seg', 'order', [['rotate', 'New set each day'], ['same', 'Same lines']], d.order)}</div>
-      <div class="field"><label>How to stop it</label>${seg('ed-seg', 'stop', [['speak', 'Say them'], ['type', 'Type them'], ['button', 'Tap a button']], d.stop)}
-        <div class="faint small" style="margin:8px 4px 0">${STOP_HINT[d.stop] || ''}</div></div>
+      <div class="field"><label>How to stop it</label>${seg('ed-seg', 'stop', freeAlarm(d)
+    ? [['speak', 'Say something'], ['type', 'Type something'], ['button', 'Tap a button']]
+    : [['speak', 'Say them'], ['type', 'Type them'], ['button', 'Tap a button']], d.stop)}
+        <div class="faint small" style="margin:8px 4px 0">${(freeAlarm(d) ? STOP_HINT_FREE : STOP_HINT)[d.stop] || ''}</div></div>
     </div>
     <div class="field"><label>Snooze</label>${seg('ed-seg', 'snooze', [[0, 'Off'], [5, '5 min'], [10, '10 min']], d.snooze)}</div>
     <div class="between field"><div><b>Gentle start</b><div class="faint small">Starts soft, louder over a minute</div></div>${sw('ed-switch', 'gentle', d.gentle)}</div>
@@ -252,9 +264,15 @@ function alarmEditorHtml() {
     </div>`;
 }
 
-function openAlarm(id) {
+function edRecsHtml(d) {
+  if (!S.recs.length) return '<div class="faint small" style="margin:0 4px">No recordings yet. Record one in Lines › My voice.</div>';
+  const ids = d.recIds && d.recIds.length ? d.recIds : S.recs.map((r) => r.id);
+  return `<label>Recordings it plays</label><div class="chips">${S.recs.map((r) => `<button class="chip ${ids.includes(r.id) ? 'on' : ''}" data-act="ed-rec" data-v="${r.id}">${esc(st.recName(r))} · ${mmss(r.ms)}</button>`).join('')}</div>`;
+}
+
+function openAlarm(id, preset = null) {
   const orig = S.alarms.find((a) => a.id === id) || null;
-  const d = orig ? JSON.parse(JSON.stringify(orig)) : st.newAlarm();
+  const d = orig ? JSON.parse(JSON.stringify(orig)) : { ...st.newAlarm(), ...(preset || {}) };
   ed = { d, orig, s: sheet('', { onClose: () => { stopPreview(); ed = null; } }) };
   paintEd();
 }
@@ -374,64 +392,130 @@ function lineEditHtml(l) {
     <button class="btn danger block" data-act="le-delete" data-id="${l.id}">Delete line</button></div>`;
 }
 
-// ---------------- My voice (Tier 2) ----------------
+// ---------------- My voice ----------------
+// Record anything (up to 5 minutes), smooth it, put music under it, name it and use it in an alarm.
+
+const REC_MAX = 300_000;
+const mmss = (ms) => { const t = Math.max(0, Math.round((ms || 0) / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+const recMusicOf = (r) => (r && r.music) || S.settings.recMusic || S.settings.music;
+
+function alarmTag(a) {
+  const t = fmt12(a.h, a.m);
+  return `${t.t} ${t.ap}${a.label ? ` · ${a.label}` : ''}`;
+}
+
+function nextRecName() {
+  const names = new Set(S.recs.map((r) => st.recName(r)));
+  let n = S.recs.length + 1;
+  while (names.has(`Recording ${n}`)) n += 1;
+  return `Recording ${n}`;
+}
+
+function playRec(where, id, music) {
+  startPreview(where, [id], { affirm: true, source: 'mine', music: music || 'none', noBell: true });
+}
 
 function voiceHtml() {
   let h = `<div class="top"><h1>My voice</h1><button class="btn sm" data-act="rec-new">${I.mic} Record</button></div>
     ${linesSeg()}
-    <section class="card glass"><p class="muted" style="margin:0">Record affirmations in your own voice. In an alarm, choose <b>My voice</b> and Aura plays them over soft music when you wake up.</p></section>`;
+    <section class="card glass"><p class="muted" style="margin:0">Record anything in your own voice, up to 5 minutes. Aura smooths it and puts soft music under it, and you can use it as an alarm.</p></section>`;
   if (!S.recs.length) {
-    h += `<section class="card glass center"><p class="muted">No recordings yet.</p><button class="btn" data-act="rec-new">${I.mic} Record your first line</button></section>`;
+    h += `<section class="card glass center"><p class="muted">No recordings yet.</p><button class="btn" data-act="rec-new">${I.mic} Record</button></section>`;
     return h;
   }
-  h += `<div class="list">${S.recs.map((r) => `<div class="line-row">
-      <div class="txt">${esc(r.text)}<div class="sub">${((r.ms || 0) / 1000).toFixed(1)} s</div></div>
-      <button class="mini" data-act="rec-play" data-id="${r.id}" aria-label="Play">${I.play}</button>
-      <button class="mini" data-act="rec-music" data-id="${r.id}" aria-label="Play with music">${I.wave}</button>
-      <button class="mini" data-act="rec-del" data-id="${r.id}" aria-label="Delete">${I.trash}</button></div>`).join('')}</div>
-    <section class="card glass" style="margin-top:14px"><div class="label">Music under your voice</div>${musicPicker('set-recmusic', S.settings.recMusic || S.settings.music)}
-      <button class="btn ghost block" style="margin-top:14px" data-act="rec-all">${previewing ? `${I.stop} Stop` : `${I.play} Play all with music`}</button></section>`;
+  h += `<div class="list">${S.recs.map((r) => {
+    const used = st.alarmsWith(r.id);
+    const playing = previewing && previewing.where === `rec:${r.id}`;
+    const where = used.length ? ` · ${used.length === 1 ? esc(alarmTag(used[0])) : `${used.length} alarms`}` : '';
+    return `<div class="line-row rec-row" data-act="rec-open" data-id="${r.id}">
+      <div class="txt">${esc(st.recName(r))}<div class="sub">${mmss(r.ms)} · ${esc(musicName(recMusicOf(r)))}${where}</div></div>
+      <button class="mini" data-act="rec-play" data-id="${r.id}" aria-label="${playing ? 'Stop' : 'Play'}">${playing ? I.stop : I.play}</button></div>`;
+  }).join('')}</div>`;
   return h;
+}
+
+function musicChips(act, val) {
+  return `<div class="chips">${C.music.map((m) => `<button class="chip ${m.key === val ? 'on' : ''}" data-act="${act}" data-v="${m.key}">${esc(m.name)}</button>`).join('')}</div>`;
+}
+
+function recUseHtml(r) {
+  const using = st.alarmsWith(r.id);
+  const rows = [...S.alarms].sort((x, y) => x.h * 60 + x.m - (y.h * 60 + y.m)).map((a) => {
+    const on = using.includes(a);
+    const note = on ? 'Plays this recording'
+      : a.source === 'mine' && a.affirm ? 'Plays your voice'
+        : a.affirm ? 'Uses the AI voice now' : 'Uses the normal alarm sound now';
+    return `<div class="between field"><div><b>${esc(alarmTag(a))}</b><div class="faint small">${note}</div></div>${sw('rec-use', a.id, on)}</div>`;
+  }).join('');
+  const music = r.music === 'none' ? 'with no music' : `with ${esc(musicName(r.music))} under it`;
+  return `<div class="label" style="margin-top:8px">Use it in an alarm</div>
+    ${rows || '<p class="faint small" style="margin:0 4px 12px">No alarms yet.</p>'}
+    <button class="btn block" data-act="rec-newalarm">${I.plus} New alarm with it</button>
+    <p class="faint small" style="margin:10px 4px 0">Alarms that play it use your voice, ${music}.</p>`;
 }
 
 function recHtml() {
   const r = rec;
-  if (r.step === 'pick') {
-    const opts = st.chosenLines().map((l) => `<option value="${l.id}">${esc(l.text)}</option>`).join('');
-    return `<h2>Record a line</h2>
-      <div class="field"><label>Pick one of your lines</label><select class="input" data-rec="pick"><option value="">Choose…</option>${opts}</select></div>
-      <div class="field"><label>Or write your own</label><textarea class="input" data-rec="text" placeholder="I am…">${esc(r.text)}</textarea></div>
-      <button class="btn block" data-act="rec-next">Next</button>`;
+  if (r.step === 'smoothing') {
+    return `<h2>${r.smooth ? 'Smoothing your voice…' : 'Getting it ready…'}</h2>
+      <div class="busy" aria-label="Working"><span></span><span></span><span></span></div>
+      <p class="faint small center">${r.smooth ? 'Evening out the volume and softening background noise.' : 'Putting back the recording as you made it.'}</p>`;
   }
   if (r.step === 'review') {
-    return `<h2>Sounds good?</h2><div class="teleprompter">${esc(r.text)}</div>
-      <div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap"><button class="btn ghost sm" data-act="rec-hear">${I.play} Hear it</button>
-      <button class="btn ghost sm" data-act="rec-hear-music">${I.wave} With music</button></div>
-      <div class="stack" style="margin-top:18px"><button class="btn block" data-act="rec-save">Save recording</button>
-      <button class="btn ghost block" data-act="rec-redo">Record again</button></div>`;
+    const playing = previewing && previewing.where === 'rec-sheet';
+    return `<h2>${r.saved ? 'Your recording' : 'Sounds good?'}</h2>
+      <div class="field"><label>Name</label><input class="input" type="text" maxlength="40" data-vrec="name" value="${esc(r.name)}" placeholder="Name it"></div>
+      <button class="btn block ${playing ? 'ghost' : ''}" data-act="rec-hear">${playing ? `${I.stop} Stop` : `${I.play} Hear it`}</button>
+      <div class="faint small center" style="margin:8px 0 2px">${mmss(r.ms)}${r.music !== 'none' ? ` · with ${esc(musicName(r.music))}` : ''}</div>
+      <div class="between field" style="margin-top:14px"><div><b>Smooth my voice</b><div class="faint small">Even volume, softer background noise, a little warmth</div></div>${sw('rec-smooth', 'smooth', r.smooth)}</div>
+      <div class="field"><label>Music under it</label>${musicChips('rec-pickmusic', r.music)}</div>
+      ${r.music !== 'none' ? `<div class="field"><label>Music level</label><input type="range" min="10" max="100" step="5" value="${Math.round(S.settings.musicVol * 100)}" data-set="musicVol">
+        <div class="faint small" style="margin:6px 4px 0">One level for all alarms (also in Settings).</div></div>` : ''}
+      ${r.saved ? `${recUseHtml(r)}<button class="btn danger block" style="margin-top:18px" data-act="rec-del" data-id="${r.id}">Delete recording</button>`
+    : `<div class="stack" style="margin-top:6px"><button class="btn block" data-act="rec-save">Save</button>
+        <button class="btn ghost block" data-act="rec-redo">Record again</button></div>`}`;
+  }
+  if (r.step === 'use') {
+    return `<h2>Saved ✓</h2><p class="muted" style="margin:-4px 4px 12px">“${esc(r.name)}” is in My voice.</p>
+      ${recUseHtml(st.recById(r.id) || r)}
+      <button class="btn ghost block" style="margin-top:12px" data-act="rec-finish">Done</button>`;
   }
   const live = r.step === 'recording';
-  return `<h2>${live ? 'Recording…' : 'Read it aloud'}</h2><div class="teleprompter">${esc(r.text)}</div>
-    <button class="orb-btn ${live ? 'rec live' : ''}" data-act="rec-toggle" id="recorb"><span class="halo"></span>${live ? I.stop : I.mic}</button>
-    <div class="timer" id="rectime">${live ? '0.0 s' : 'Tap to start · speak slowly and warmly'}</div>`;
+  return `<h2>${live ? 'Recording…' : 'Record'}</h2>
+    <p class="faint center" style="margin:-4px 0 26px">${live ? 'Tap to stop when you’re done' : 'Tap and say anything · up to 5 minutes'}</p>
+    <button class="orb-btn ${live ? 'rec live' : ''}" data-act="rec-toggle" id="recorb" aria-label="${live ? 'Stop' : 'Start recording'}"><span class="halo"></span>${live ? I.stop : I.mic}</button>
+    <div class="timer" id="rectime">${mmss(r.liveMs || 0)} / 5:00</div>`;
 }
 
-function openRec(text = '') {
-  rec = { step: text ? 'ready' : 'pick', text, id: '', ms: 0, saved: false };
-  rec.s = sheet('', {
-    onClose: () => {
-      if (rec?.step === 'recording') N.recCancel();
-      if (rec && rec.id && !rec.saved) N.recDelete(rec.id);
-      stopPreview();
-      rec = null;
-    },
-  });
+function openRec() {
+  rec = { step: 'ready', id: '', ms: 0, liveMs: 0, name: '', music: S.settings.recMusic || S.settings.music, smooth: true, saved: false };
+  rec.s = sheet('', { onClose: closeRec });
   paintRec();
+}
+
+function openRecFor(id) {
+  const r = st.recById(id);
+  if (!r) return;
+  rec = { step: 'review', id: r.id, ms: r.ms, name: st.recName(r), music: recMusicOf(r), smooth: !!r.smooth, saved: true };
+  rec.s = sheet('', { onClose: closeRec });
+  paintRec();
+}
+
+function closeRec() {
+  if (!rec) return;
+  if (rec.step === 'recording') N.recCancel();
+  if (rec.id && !rec.saved) N.recDelete(rec.id);
+  if (rec.saved) st.save(); // a new name reaches the alarm screen
+  stopPreview();
+  rec = null;
+  render();
 }
 
 function paintRec() {
   if (!rec) return;
+  const y = rec.s.el.scrollTop;
   rec.s.set(recHtml());
+  rec.s.el.scrollTop = y;
 }
 
 // ---------------- Settings ----------------
@@ -504,7 +588,7 @@ on('preview', (d) => {
   }
   if ((d.type === 'phase' && d.phase === 'end') || d.type === 'stopped') {
     previewing = null;
-    if (ed) paintEd(); else render();
+    if (ed) paintEd(); else if (rec) paintRec(); else render();
   }
 });
 
@@ -544,7 +628,8 @@ function act(name, el, e) {
     case 'ed-seg': {
       const k = el.dataset.k;
       ed.d[k] = k === 'snooze' ? Number(v) : v;
-      if (k === 'source' && v === 'mine' && !S.recs.length) toast('Record a line in Lines › My voice first');
+      if (k === 'source' && v === 'mine' && !S.recs.length) toast('Record something in Lines › My voice first');
+      if (k === 'source' && v === 'mine' && !(ed.d.recIds && ed.d.recIds.length)) ed.d.recIds = S.recs.map((r) => r.id);
       if (k === 'stop' && v === 'speak' && status().mic === false) N.askMic();
       paintEd();
       break;
@@ -553,6 +638,15 @@ function act(name, el, e) {
     case 'ed-music': ed.d.music = v; paintEd(); break;
     case 'ed-count': ed.d.count = Math.min(10, Math.max(1, ed.d.count + Number(v))); paintEd(); break;
     case 'ed-save': saveAlarm(); break;
+    case 'ed-rec': {
+      const d = ed.d;
+      let ids = d.recIds && d.recIds.length ? [...d.recIds] : S.recs.map((r) => r.id);
+      ids = ids.includes(v) ? ids.filter((x) => x !== v) : [...ids, v];
+      if (!ids.length) { toast('Keep at least one recording'); break; }
+      d.recIds = ids;
+      paintEd();
+      break;
+    }
     case 'ed-preview': {
       if (previewing) { stopPreview(); paintEd(); break; }
       const at = st.nextAt(ed.d) || new Date();
@@ -626,55 +720,89 @@ function act(name, el, e) {
     }
     // ----- my voice -----
     case 'rec-new': openRec(); break;
-    case 'rec-next': {
-      const t = (rec.text || '').trim();
-      if (t.length < 3) { toast('Pick or write a line first'); break; }
-      rec.step = 'ready';
+    case 'rec-open': openRecFor(id); break;
+    case 'rec-toggle':
+      if (rec.step === 'recording') { N.recStop(); break; }
+      if (rec.id && !rec.saved) N.recDelete(rec.id);
+      rec.id = 'r' + Date.now().toString(36);
+      rec.liveMs = 0;
+      N.recStart(rec.id);
+      break;
+    case 'rec-hear':
+      if (previewing && previewing.where === 'rec-sheet') { stopPreview(); paintRec(); break; }
+      playRec('rec-sheet', rec.id, rec.music);
+      paintRec();
+      break;
+    case 'rec-smooth':
+      stopPreview();
+      rec.smooth = el.checked;
+      rec.step = 'smoothing';
+      paintRec();
+      N.recPolish(rec.id, rec.smooth);
+      break;
+    case 'rec-pickmusic': {
+      rec.music = v;
+      S.settings.recMusic = v; // the next recording starts with it
+      const r = rec.saved && st.recById(rec.id);
+      if (r) { r.music = v; for (const a of st.alarmsWith(r.id)) a.music = v; st.save(); } else st.persist();
+      if (previewing && previewing.where === 'rec-sheet') playRec('rec-sheet', rec.id, rec.music);
       paintRec();
       break;
     }
-    case 'rec-toggle':
-      if (rec.step === 'recording') { N.recStop(); } else {
-        if (rec.id && !rec.saved) N.recDelete(rec.id);
-        rec.id = 'r' + Date.now().toString(36);
-        N.recStart(rec.id);
-      }
-      break;
-    case 'rec-hear': N.sample('rec', rec.id); break;
-    case 'rec-hear-music':
-      if (previewing) { stopPreview(); break; }
-      startPreview('rec', [rec.id], { affirm: true, source: 'mine', music: S.settings.recMusic || S.settings.music, noBell: true });
-      break;
-    case 'rec-redo': N.recDelete(rec.id); rec.id = ''; rec.step = 'ready'; paintRec(); break;
+    case 'rec-redo': stopPreview(); N.recDelete(rec.id); rec.id = ''; rec.ms = 0; rec.liveMs = 0; rec.step = 'ready'; paintRec(); break;
     case 'rec-save':
-      S.recs.unshift({ id: rec.id, text: rec.text.trim(), ms: rec.ms, created: Date.now() });
+      stopPreview();
+      rec.name = (rec.name || '').trim() || nextRecName();
+      S.recs.unshift({ id: rec.id, name: rec.name, ms: rec.ms, created: Date.now(), free: true, smooth: rec.smooth, music: rec.music });
       rec.saved = true;
       st.save();
+      rec.step = 'use';
+      paintRec();
+      break;
+    case 'rec-use': {
+      const a = S.alarms.find((x) => x.id === el.dataset.k);
+      const r = st.recById(rec.id);
+      if (!a || !r) break;
+      st.setRecInAlarm(a, r.id, el.checked);
+      if (el.checked) a.music = r.music || rec.music;
+      st.save();
+      st.syncNow();
+      st.ensureAudio();
+      toast(el.checked ? `Added to ${alarmTag(a)}` : a.source === 'mine' ? `Taken out of ${alarmTag(a)}` : `${alarmTag(a)} now uses the AI voice`);
+      paintRec();
+      break;
+    }
+    case 'rec-newalarm': {
+      const r = st.recById(rec.id);
+      if (!r) break;
       rec.s.close();
+      openAlarm(null, { source: 'mine', recIds: [r.id], music: recMusicOf(r), affirm: true, label: st.recName(r).slice(0, 40) });
+      break;
+    }
+    case 'rec-finish': rec.s.close(); break;
+    case 'rec-play': {
+      const r = st.recById(id);
+      if (!r) break;
+      if (previewing && previewing.where === `rec:${id}`) { stopPreview(); render(); break; }
+      playRec(`rec:${id}`, id, recMusicOf(r));
       render();
-      toast('Saved · use it with “My voice” in an alarm');
       break;
-    case 'rec-play': N.sample('rec', id); break;
-    case 'rec-music':
-      startPreview('rec', [id], { affirm: true, source: 'mine', music: S.settings.recMusic || S.settings.music, noBell: true });
-      break;
-    case 'rec-all':
-      if (previewing) { stopPreview(); render(); break; }
-      startPreview('voice', S.recs.map((r) => r.id), { affirm: true, source: 'mine', music: S.settings.recMusic || S.settings.music, noBell: true });
-      render();
-      break;
+    }
     case 'rec-del': {
       const r = st.recById(id);
       if (!r) break;
       if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.style.background = 'rgba(255,90,120,.35)'; toast('Tap again to delete'); setTimeout(() => { delete el.dataset.sure; el.style.background = ''; }, 3000); break; }
+      const flipped = [];
+      for (const a of st.alarmsWith(id)) { st.setRecInAlarm(a, id, false); if (a.source !== 'mine') flipped.push(a); }
       S.recs = S.recs.filter((x) => x.id !== id);
       for (const a of S.alarms) if (a.recIds) a.recIds = a.recIds.filter((x) => x !== id);
       N.recDelete(id);
       st.save();
+      if (rec && rec.id === id) rec.s.close();
       render();
+      toast(flipped.length ? `Deleted · ${flipped.map(alarmTag).join(', ')} now ${flipped.length === 1 ? 'uses' : 'use'} the AI voice` : 'Recording deleted');
       break;
     }
-    case 'set-recmusic': S.settings.recMusic = v; st.persist(); render(); break;
     // ----- settings -----
     case 'set-voice': S.settings.voice = v; st.save(); st.ensureAudio(); N.sample('voice', v); render(); break;
     case 'set-music': S.settings.music = v; st.save(); render(); break;
@@ -729,10 +857,6 @@ document.addEventListener('change', (e) => {
     if (!Number.isNaN(h)) { ed.d.h = h; ed.d.m = m || 0; }
   }
   if (el.matches('[data-set="musicVol"]')) { S.settings.musicVol = Number(el.value) / 100; st.save(); }
-  if (el.matches('[data-rec="pick"]') && rec) {
-    const l = st.lineById(el.value);
-    if (l) { rec.text = l.text; rec.step = 'ready'; paintRec(); }
-  }
 });
 
 document.addEventListener('input', (e) => {
@@ -743,7 +867,11 @@ document.addEventListener('input', (e) => {
     if (!Number.isNaN(h)) { ed.d.h = h; ed.d.m = m || 0; }
   }
   if (el.matches('[data-add="text"]') && add) add.text = el.value;
-  if (el.matches('[data-rec="text"]') && rec) rec.text = el.value;
+  if (el.matches('[data-vrec="name"]') && rec) {
+    rec.name = el.value;
+    const r = rec.saved && st.recById(rec.id);
+    if (r) { r.name = el.value.trim() || r.name; st.persist(); }
+  }
 });
 
 // ---------------- events from Android ----------------
@@ -766,15 +894,34 @@ on('ocr', (d) => {
 });
 
 on('rec', (d) => {
-  if (!rec) return;
+  if (d.state === 'polished') {
+    // A saved recording keeps its result even if its sheet was closed meanwhile.
+    const r = st.recById(d.id);
+    if (r) { r.smooth = !!d.smooth; if (d.ms) r.ms = d.ms; st.persist(); }
+    if (rec && rec.id === d.id) {
+      if (d.ms) rec.ms = d.ms;
+      rec.smooth = !!d.smooth;
+      if (d.message) toast(d.message);
+      if (rec.step === 'smoothing') { rec.step = 'review'; paintRec(); }
+    } else if (!rec && tab === 'lines' && !currentSheet()) render();
+    return;
+  }
+  if (!rec || (d.id && rec.id && d.id !== rec.id)) return;
   if (d.state === 'recording') { rec.step = 'recording'; paintRec(); }
-  if (d.state === 'level') {
+  if (d.state === 'level' && rec.step === 'recording') {
+    rec.liveMs = d.ms;
     const orb = $('#recorb');
     if (orb) orb.style.setProperty('--lvl', String(1 + Math.min(1, d.level * 2.2) * 0.35));
     const t = $('#rectime');
-    if (t) t.textContent = `${(d.ms / 1000).toFixed(1)} s`;
+    if (t) { t.textContent = `${mmss(d.ms)} / 5:00`; t.classList.toggle('soon', d.ms > REC_MAX - 30_000); }
   }
-  if (d.state === 'saved') { rec.ms = d.ms; rec.step = 'review'; paintRec(); }
+  if (d.state === 'saved') {
+    rec.ms = d.ms;
+    if (d.limit) toast('That’s the 5-minute limit, so it stopped there');
+    rec.step = 'smoothing';
+    paintRec();
+    N.recPolish(rec.id, rec.smooth);
+  }
   if (d.state === 'failed') { toast(d.message || 'Recording failed'); rec.step = 'ready'; rec.id = ''; paintRec(); }
 });
 

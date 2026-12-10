@@ -171,6 +171,26 @@ class MainActivity : ComponentActivity() {
                 )
             }, 1500)
         }
+        // "Smooth my voice" on a bundled phone-like recording (test build only).
+        if (i.getBooleanExtra("test_polish", false)) {
+            polisher.execute {
+                val id = "t_polish"
+                try {
+                    Store.recRaw(this, id).delete()
+                    assets.open("ci/test-voice.m4a").use { inp -> Store.recFile(this, id).apply { parentFile?.mkdirs() }.outputStream().use { inp.copyTo(it) } }
+                    val before = durationMs(Store.recFile(this, id))
+                    val t0 = System.currentTimeMillis()
+                    val o = polishNow(id, true)
+                    val f = Store.recFile(this, id)
+                    Log.i(TAG, "POLISH_TEST ok=${o.optBoolean("ok")} smooth=${o.optBoolean("smooth")} before=$before after=${durationMs(f)} " +
+                        "ms=${System.currentTimeMillis() - t0} bytes=${f.length()} raw=${Store.recRaw(this, id).exists()}")
+                    val off = polishNow(id, false)
+                    Log.i(TAG, "POLISH_TEST_OFF ok=${off.optBoolean("ok")} smooth=${off.optBoolean("smooth")} after=${durationMs(f)}")
+                } catch (e: Exception) {
+                    Log.w(TAG, "POLISH_TEST failed", e)
+                }
+            }
+        }
         if (i.getBooleanExtra("test_tts", false)) {
             Voice.render(this, "t_test", "This is my morning voice, made right here on this phone.", "heart") { ok, info ->
                 val f = Store.ttsFile(this, "heart", "t_test")
@@ -347,6 +367,67 @@ class MainActivity : ComponentActivity() {
             return
         }
         Ocr.read(this, uri) { ok, text -> emit("ocr", JSONObject().put("ok", ok).put("text", text).toString()) }
+    }
+
+    /** One recording at a time is smoothed, in the background. */
+    private val polisher = java.util.concurrent.Executors.newSingleThreadExecutor()
+
+    private fun polishNow(id: String, on: Boolean): JSONObject {
+        val cur = Store.recFile(this, id)
+        val raw = Store.recRaw(this, id)
+        val o = JSONObject().put("state", "polished").put("id", id)
+        try {
+            // Keep the recording as made the first time, so smoothing can be turned off or redone later.
+            if (!raw.exists()) {
+                if (!cur.exists()) {
+                    o.put("ok", false).put("smooth", false).put("message", "The recording is missing.")
+                    emit("rec", o.toString())
+                    return o
+                }
+                if (!cur.renameTo(raw)) cur.copyTo(raw, overwrite = true)
+            }
+            var smooth = false
+            var ms = 0L
+            if (on) {
+                val r = VoicePolish.run(raw, cur)
+                if (r.ok) {
+                    smooth = true
+                    ms = r.outMs
+                } else {
+                    o.put("message", if (r.error == "silent") "Couldn’t hear a voice in it, so it’s kept as recorded." else "Couldn’t smooth it, so it’s kept as recorded.")
+                    if (r.error == "silent") o.put("silent", true)
+                }
+            }
+            if (!smooth) {
+                raw.copyTo(cur, overwrite = true)
+                ms = durationMs(cur)
+            }
+            o.put("ok", on == smooth).put("smooth", smooth).put("ms", ms)
+        } catch (e: Exception) {
+            Log.w(TAG, "polish $id", e)
+            if (!cur.exists() && raw.exists()) {
+                try {
+                    raw.copyTo(cur, overwrite = true)
+                } catch (x: Exception) {
+                    // ignore
+                }
+            }
+            o.put("ok", false).put("smooth", false).put("message", "Couldn’t smooth it, so it’s kept as recorded.")
+        }
+        emit("rec", o.toString())
+        return o
+    }
+
+    private fun durationMs(f: File): Long = try {
+        val m = android.media.MediaMetadataRetriever()
+        try {
+            m.setDataSource(f.path)
+            m.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+        } finally {
+            m.release()
+        }
+    } catch (e: Exception) {
+        0L
     }
 
     private fun startPreview(json: String) {
@@ -555,7 +636,16 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun recDelete(id: String) {
-            Store.recFile(this@MainActivity, id).delete()
+            polisher.execute {
+                Store.recFile(this@MainActivity, id).delete()
+                Store.recRaw(this@MainActivity, id).delete()
+            }
+        }
+
+        /** Smooth my voice on (cleaned copy plays) or off (the recording as made plays). Answers with a 'rec' event. */
+        @JavascriptInterface
+        fun recPolish(id: String, on: Boolean) {
+            polisher.execute { polishNow(id, on) }
         }
 
         @JavascriptInterface

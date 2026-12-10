@@ -557,6 +557,8 @@ class Routine(
 
     fun linesJson(): JSONArray = JSONArray(lines.map { it.second })
 
+    fun ids(): List<String> = lines.map { it.first }
+
     companion object {
         private const val TAG = "Aura"
     }

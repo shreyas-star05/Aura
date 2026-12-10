@@ -16,7 +16,7 @@ import java.time.LocalDate
  *  plan.json    – alarms, line texts and settings, written by the app screen on every change
  *  state.json   – native-only: master PIN hash, snoozes, which alarm numbers are in use
  *  actions.json – things that happened while the app was closed (done, snoozed, missed)
- *  tts/<voice>/<id>.wav – your own lines in the AI voices,  rec/<id>.m4a – your recordings
+ *  tts/<voice>/<id>.wav – your own lines in the AI voices,  rec/<id>.m4a – your recordings (rec/<id>.raw.m4a: as recorded)
  */
 object Store {
     private const val TAG = "Aura"
@@ -200,4 +200,7 @@ object Store {
     fun ttsFile(ctx: Context, voice: String, id: String): File = File(dir(ctx), "tts/$voice/$id.wav")
 
     fun recFile(ctx: Context, id: String): File = File(dir(ctx), "rec/$id.m4a")
+
+    /** The recording as it was made, kept so "Smooth my voice" can be turned off or redone. */
+    fun recRaw(ctx: Context, id: String): File = File(dir(ctx), "rec/$id.raw.m4a")
 }

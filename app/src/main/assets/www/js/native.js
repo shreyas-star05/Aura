@@ -71,6 +71,7 @@ function mock() {
     askMic() { later('permissions', {}); },
     preview(j) {
       const o = JSON.parse(j);
+      window.__lastPreview = o;
       let t = 400;
       o.lines.forEach((l, i) => { later('preview', { type: 'phase', phase: 'reading', line: i }, t); t += 1600; });
       later('preview', { type: 'phase', phase: 'end', line: -1 }, t + 400);
@@ -99,7 +100,13 @@ function mock() {
     },
     recStop() { clearInterval(recTimer); later('rec', { state: 'saved', id: recId, ms: 3200 }); },
     recCancel() { clearInterval(recTimer); later('rec', { state: 'cancelled', id: recId }); },
-    recDelete() {},
+    recDelete(id) { (window.__recDeleted = window.__recDeleted || []).push(id); },
+    recPolish(id, on) {
+      (window.__polish = window.__polish || []).push([id, on]);
+      const fail = window.__polishFail;
+      later('rec', fail ? { state: 'polished', id, ok: false, smooth: false, ms: 3200, message: 'Couldn’t smooth it, so it’s kept as recorded.' }
+        : { state: 'polished', id, ok: true, smooth: !!on, ms: on ? 2700 : 3200 }, 700);
+    },
     setPin(p) { localStorage.setItem('mockpin', p); },
     clearPin() { localStorage.removeItem('mockpin'); },
     hasPin: () => !!localStorage.getItem('mockpin'),

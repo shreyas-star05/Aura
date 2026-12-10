@@ -10,8 +10,12 @@ import android.util.Log
 import org.json.JSONObject
 import java.io.File
 
-/** Tier 2: records an affirmation in your own voice to rec/<id>.m4a (up to a minute). */
+/** My voice: records whatever you want to say to rec/<id>.m4a (up to 5 minutes). */
 class Recorder(private val ctx: Context, private val send: (String) -> Unit) {
+    companion object {
+        const val MAX_MS = 300_000
+    }
+
     private val main = Handler(Looper.getMainLooper())
     private var rec: MediaRecorder? = null
     private var tmp: File? = null
@@ -35,10 +39,10 @@ class Recorder(private val ctx: Context, private val send: (String) -> Unit) {
             r.setAudioSamplingRate(44_100)
             r.setAudioEncodingBitRate(128_000)
             r.setAudioChannels(1)
-            r.setMaxDuration(60_000)
+            r.setMaxDuration(MAX_MS)
             r.setOutputFile(f.absolutePath)
             r.setOnInfoListener { _, what, _ ->
-                if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) main.post { stop() }
+                if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) main.post { stop(limit = true) }
             }
             r.prepare()
             r.start()
@@ -76,7 +80,7 @@ class Recorder(private val ctx: Context, private val send: (String) -> Unit) {
         }
     }
 
-    fun stop(): JSONObject {
+    fun stop(limit: Boolean = false): JSONObject {
         val r = rec ?: return JSONObject().put("state", "idle")
         rec = null
         main.removeCallbacks(levels)
@@ -103,6 +107,7 @@ class Recorder(private val ctx: Context, private val send: (String) -> Unit) {
             ok = false
         }
         val o = JSONObject().put("state", if (ok) "saved" else "failed").put("id", id).put("ms", ms)
+        if (limit) o.put("limit", true)
         if (!ok) o.put("message", "That was too short. Try again.")
         send(o.toString())
         return o

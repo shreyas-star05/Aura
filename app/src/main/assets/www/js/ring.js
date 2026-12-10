@@ -17,6 +17,17 @@ let shlokRead = false; // today's Gita shlok marked as read on this screen
 
 function parse(j) { try { return JSON.parse(j || '{}'); } catch (e) { return {}; } }
 
+// A recording of anything you like has no line to repeat: a few words of your own (or anything typed) will do.
+const isFree = (i) => !!(s.free && s.free[i]);
+const allFree = () => (s.lines || []).length > 0 && (s.lines || []).every((_, i) => isFree(i));
+const wordsIn = (t) => String(t || '').trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+/** With a mix, your own recordings need nothing back: move past them. */
+function skipFree() {
+  if (allFree()) return;
+  const n = (s.lines || []).length;
+  while (step < n && isFree(step)) step += 1;
+}
+
 window.Ring = {
   onNative(type, json) {
     const d = parse(json);
@@ -45,6 +56,10 @@ function clock() {
 
 function onPhase(was) {
   clearTimeout(autoListen);
+  if (s.phase === 'respond') {
+    skipFree();
+    if (step >= (s.lines || []).length && (s.lines || []).length) { finish(mode); return; }
+  }
   if (s.phase === 'respond' && mode === 'speak' && !listening && s.affirm !== false && step < (s.lines || []).length) {
     // Give the "say them back" prompt time to finish, then open the mic.
     autoListen = setTimeout(() => { if (s.phase === 'respond' && !listening && !emergency) startMic(); }, was === 'respond' ? 300 : 4200);
@@ -69,8 +84,9 @@ function stopMic() {
 function accept() {
   R.lineOk(step);
   R.haptic('confirm');
-  step += 1;
+  step = allFree() ? (s.lines || []).length : step + 1;
   heard = '';
+  skipFree();
   if (step >= (s.lines || []).length) finish(mode);
   else paint();
 }
@@ -90,7 +106,7 @@ function onSpeech(d) {
     const text = d.kind === 'piece' ? (heard = `${heard} ${d.text}`) : `${heard} ${d.text}`;
     const h = $('#heard');
     if (h) h.textContent = d.text ? `“${d.text}”` : '';
-    if (target && score(text, target) >= SAY_OK) accept();
+    if (allFree() ? wordsIn(text) >= 3 : target && score(text, target) >= SAY_OK) accept();
     else if (d.kind === 'piece' && heard.split(' ').length > 40) heard = d.text; // keep it to the latest words
   }
   if (d.kind === 'error') {
@@ -106,11 +122,12 @@ function checkTyped() {
   if (!box) return;
   R.active();
   const target = (s.lines || [])[step];
-  if (score(box.value, target) >= TYPE_OK) { accept(); const b = $('#typed'); if (b) b.focus(); }
+  const ok = allFree() ? box.value.replace(/\s/g, '').length >= 2 : score(box.value, target) >= TYPE_OK;
+  if (ok) { accept(); const b = $('#typed'); if (b) b.focus(); }
   else {
     box.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 240 });
     const x = $('#hint');
-    if (x) x.textContent = 'Not quite — type the glowing line';
+    if (x) x.textContent = allFree() ? 'Type a few letters to stop it' : 'Not quite — type the glowing line';
   }
 }
 
@@ -130,7 +147,7 @@ function paint() {
         <div class="sa">${esc(s.shlok.sa).replace(/\n/g, '<br>')}</div><div class="en">${esc(s.shlok.en)}</div></div></div>`
     : s.affirm === false ? '<div class="stage"></div>' : `<div class="stage">
         <div class="rail">${lines.map((_, i) => `<i class="c${i % 10} ${(respond || phase === 'done') && (i < step || phase === 'done') ? 'ok' : ''} ${i === now && phase !== 'done' ? 'now' : ''}"></i>`).join('')}</div>
-        <div class="board glass" id="board">${lines.map((t, i) => `<div class="ln c${i % 10} ${i === now && phase !== 'done' ? 'now' : ''} ${(respond && i < step) || phase === 'done' ? 'ok' : ''}"><span>${esc(t)}</span></div>`).join('')}</div>
+        <div class="board glass" id="board">${lines.map((t, i) => `<div class="ln c${i % 10} ${isFree(i) ? 'free' : ''} ${i === now && phase !== 'done' ? 'now' : ''} ${(respond && i < step) || phase === 'done' ? 'ok' : ''}"><span>${isFree(i) ? I.mic : ''}${esc(t)}</span></div>`).join('')}</div>
       </div>`}
       <div class="dock">${emergency ? emergencyHtml() : dockHtml(phase)}</div>
     </div>`;
@@ -152,18 +169,20 @@ function dockHtml(phase) {
   if (closing) return `<div class="hint" style="margin-top:30px">${esc(closing)}</div>`;
   if (phase === 'done' && s.shlok) {
     if (R.keepOpen) R.keepOpen(); // stay up after the alarm ends, so there is time to read
-    return `<div class="hint">${s.affirm === false ? 'Good morning' : `All ${n} done`} · Morning ${pad3((s.mornings || 0) + 1)}</div>
+    return `<div class="hint">${s.affirm === false ? 'Good morning' : allFree() ? 'Done' : `All ${n} done`} · Morning ${pad3((s.mornings || 0) + 1)}</div>
       ${shlokRead ? '<div class="hint" style="color:var(--mint)">Marked as read ✓</div>' : '<button class="btn block" data-a="gita-read">Mark as read</button>'}
       <div class="links"><button data-a="dismiss">Close</button></div>`;
   }
   if (phase === 'done') {
-    return `<div class="done-mark">✓</div><div class="hint">All ${n} done · Morning ${pad3((s.mornings || 0) + 1)}</div><div class="faint">Have a wonderful day.</div>`;
+    return `<div class="done-mark">✓</div><div class="hint">${allFree() ? 'Done' : `All ${n} done`} · Morning ${pad3((s.mornings || 0) + 1)}</div><div class="faint">Have a wonderful day.</div>`;
   }
   if (s.affirm === false) {
     return `<button class="btn block" style="min-height:64px;font-size:20px" data-a="awake">I’m awake</button>${links()}`;
   }
   if (phase !== 'respond') {
-    const next = { speak: 'Listen… then say them back', type: 'Listen… then type them back', button: 'Listen to your lines' }[mode];
+    const next = (allFree()
+      ? { speak: 'Your voice is playing… then say a few words', type: 'Your voice is playing… then type anything', button: 'Your voice is playing' }
+      : { speak: 'Listen… then say them back', type: 'Listen… then type them back', button: 'Listen to your lines' })[mode];
     return `<div class="hint" id="hint">${next}</div>${links()}`;
   }
   if (mode === 'button') {
@@ -171,12 +190,14 @@ function dockHtml(phase) {
       <button class="btn block" style="min-height:64px;font-size:20px" data-a="awake">I’m awake</button>${links()}`;
   }
   if (mode === 'type') {
-    return `<div class="hint" id="hint">Type line ${step + 1} of ${n}</div>
-      <input class="input" id="typed" type="text" autocomplete="off" autocapitalize="sentences" placeholder="Type the glowing line…" enterkeyhint="done">
+    return `<div class="hint" id="hint">${allFree() ? 'Type anything to stop' : `Type line ${step + 1} of ${n}`}</div>
+      <input class="input" id="typed" type="text" autocomplete="off" autocapitalize="sentences" placeholder="${allFree() ? 'Type anything…' : 'Type the glowing line…'}" enterkeyhint="done">
       <button class="btn block" style="margin-top:10px" data-a="check">Check</button>
       ${links(R.speechAvailable && R.speechAvailable() ? '<button data-a="say">Say instead</button>' : '')}`;
   }
-  return `<div class="hint" id="hint">${listening ? `Say line ${step + 1} of ${n}` : `Tap the mic and say line ${step + 1}`}</div>
+  const say = allFree() ? (listening ? 'Listening… say a few words' : 'Tap the mic and say a few words')
+    : listening ? `Say line ${step + 1} of ${n}` : `Tap the mic and say line ${step + 1}`;
+  return `<div class="hint" id="hint">${say}</div>
     <button class="orb-btn ${listening ? 'live' : ''}" data-a="mic" style="width:96px;height:96px"><span class="halo"></span>${I.mic}</button>
     <div class="heard" id="heard"></div>${links('<button data-a="type">Type instead</button>')}`;
 }
@@ -263,9 +284,12 @@ function bindHold() {
 // ---------------- desktop stand-in ----------------
 
 function mockRing() {
-  const lines = ['I wake up calm and ready.', 'I am enough, just as I am.', 'I can handle whatever today brings.', 'I am grateful for this new day.', 'Today, I choose to grow.'];
   const q = new URLSearchParams(location.search);
+  // ?free=1: an alarm that plays one of your own recordings of anything.
+  const lines = q.get('free') === '1' ? ['Note to myself']
+    : ['I wake up calm and ready.', 'I am enough, just as I am.', 'I can handle whatever today brings.', 'I am grateful for this new day.', 'Today, I choose to grow.'];
   const st = { id: 'test', label: 'Weekday wake-up', affirm: q.get('affirm') !== '0', stop: q.get('stop') || 'speak', snooze: 5, phase: 'intro', line: -1, lines, mornings: 14, hold: true, pin: true, autoStopMin: 15 };
+  if (q.get('free') === '1') st.free = [true];
   if (q.has('shlok')) st.shlok = { ref: '2.47', sa: 'कर्मण्येवाधिकारस्ते मा फलेषु कदाचन ।\nमा कर्मफलहेतुर्भूर्मा ते सङ्गोऽस्त्वकर्मणि ॥', en: 'You have a right to your actions, but never to their results. Do not let the results be your motive, and do not cling to inaction.' };
   const emit = (t, d, ms) => setTimeout(() => window.Ring.onNative(t, JSON.stringify(d)), ms);
   const at = q.get('at');
@@ -278,8 +302,15 @@ function mockRing() {
   return {
     ready: () => JSON.stringify(st), state: () => JSON.stringify(st), active() {}, haptic() {},
     speechAvailable: () => true,
-    listen(on) { if (on) { emit('speech', { kind: 'state', state: 'listening' }, 0); emit('speech', { kind: 'partial', text: (lines[step] || '').split(' ').slice(0, 2).join(' ') }, 600); emit('speech', { kind: 'piece', text: lines[step] || '' }, 1300); } },
-    lineOk() {}, complete() {}, snooze() { emit('closing', { why: 'snooze', minutes: 5 }, 0); }, hold() {}, pin: (p) => p === '1234',
+    listen(on) {
+      if (!on) return;
+      const say = window.__say || lines[step] || '';
+      emit('speech', { kind: 'state', state: 'listening' }, 0);
+      emit('speech', { kind: 'partial', text: say.split(' ').slice(0, 2).join(' ') }, 600);
+      emit('speech', { kind: 'piece', text: say }, 1300);
+    },
+    lineOk() { window.__ok = (window.__ok || 0) + 1; }, complete(how) { window.__done = how; },
+    snooze() { emit('closing', { why: 'snooze', minutes: 5 }, 0); }, hold() {}, pin: (p) => p === '1234',
     keepOpen() {}, gitaRead(ref) { window.__read = ref; }, dismiss() { window.__dismissed = true; },
   };
 }

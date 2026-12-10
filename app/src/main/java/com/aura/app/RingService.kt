@@ -159,6 +159,7 @@ class RingService : Service() {
             .put("phase", if (completed) "done" else (r?.phase ?: "end"))
             .put("line", r?.line ?: -1)
             .put("lines", r?.linesJson() ?: org.json.JSONArray())
+            .put("free", org.json.JSONArray((r?.ids() ?: emptyList()).map { plan.optJSONObject("free")?.optBoolean(it, false) == true }))
             .put("mornings", plan.optInt("mornings", 0))
             .put("hold", settings.optBoolean("holdStop", true))
             .put("pin", Store.hasPin(this))
