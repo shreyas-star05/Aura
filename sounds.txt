@@ -1,0 +1,5 @@
+12-24 18:51:23.148  3181  3181 I Aura    : sounds started: rain, brown, wind timer=1
+12-24 18:51:25.528  3181  3181 I Aura    : sounds: rain ready in 2387 ms (80 s)
+12-24 18:51:33.076  3181  6466 I Aura    : sounds playing 10 s level=1.00 layers=brown, wind, rain
+12-24 18:52:22.944  3181  6466 I Aura    : sounds playing 60 s level=0.00 layers=brown, wind, rain
+12-24 18:52:23.305  3181  3181 I Aura    : sounds stopped (timer)
